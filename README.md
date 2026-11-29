@@ -178,25 +178,25 @@ Their shapes are therefore part of the package's interface:
 
 - A change to a field of one of these types is a breaking change. The CHANGELOG marks it as such, and it comes with a new minor version while the package is at 0.x.
 - A canister that stores such a record then needs a migration when it upgrades to the new version. With enhanced orthogonal persistence, Motoko refuses an upgrade to incompatible stable types, so a missing migration shows as a failed upgrade and not as lost state.
-- The records contain the `Hasher` of `sha2`, a `[var Nat16]` of 16 half-words. A `sha2` release that changed that representation would change these types too.
+- The records contain the `Hasher` of `sha2` (0.4.0), a `[var Nat32]` of 8 words. A `sha2` release that changed that representation would change these types too: 0.3.x had 16 `Nat16` half-words.
 
 ## Performance
 
-Measured with moc 2.2.5 and wasm-opt 133, in instructions, for random 32-byte leaves; the column per leaf is from the 8,000 leaves:
+Measured with moc 2.2.5, wasm-opt 133 and sha2 0.4.0, in instructions, for random 32-byte leaves; the column per leaf is from the 8,000 leaves:
 
 | Operation                                | 1,000 leaves | 8,000 leaves | per leaf |
 | ---------------------------------------- | -----------: | -----------: | -------: |
-| `Bitcoin.merkleRoot`                     |   25,500,000 |  203,800,000 |   25,500 |
-| Bitcoin, `add` leaf by leaf, then `root` |   26,500,000 |  210,700,000 |   26,300 |
-| the same with `addChecked`               |   26,500,000 |  211,200,000 |   26,400 |
-| `Bagged.merkleRoot`                      |   17,400,000 |  139,600,000 |   17,500 |
-| bagged, `add` leaf by leaf, then `root`  |   18,400,000 |  146,600,000 |   18,300 |
-| zero-padded to depth 20, `add`, `root`   |   18,600,000 |  146,700,000 |   18,300 |
-| Bitcoin, verified in 3 chunks            |   26,700,000 |  206,700,000 |   25,800 |
-| bagged, verified in 3 chunks             |   18,400,000 |  142,000,000 |   17,700 |
+| `Bitcoin.merkleRoot`                     |   16,900,000 |  135,200,000 |   16,900 |
+| Bitcoin, `add` leaf by leaf, then `root` |   17,700,000 |  141,800,000 |   17,700 |
+| the same with `addChecked`               |   17,800,000 |  142,200,000 |   17,800 |
+| `Bagged.merkleRoot`                      |   11,400,000 |   91,400,000 |   11,400 |
+| bagged, `add` leaf by leaf, then `root`  |   12,200,000 |   98,000,000 |   12,200 |
+| zero-padded to depth 20, `add`, `root`   |   12,400,000 |   98,100,000 |   12,300 |
+| Bitcoin, verified in 3 chunks            |   17,600,000 |  137,400,000 |   17,200 |
+| bagged, verified in 3 chunks             |   11,900,000 |   93,000,000 |   11,600 |
 
 A double-SHA node is three SHA-256 compressions and a single-SHA node two, and a tree has about one node per leaf.
-Adding in pairs saves about 900 instructions per leaf, because the two leaves are read straight from their Blobs.
+Adding in pairs saves about 800 instructions per leaf, because the two leaves are read straight from their Blobs.
 The one-shot roots and the chunk verifier add in pairs.
 Nothing allocates per leaf; a root allocates its `Blob`.
 

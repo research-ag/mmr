@@ -12,3 +12,4 @@ The shapes of the record types that a canister can store (`Peaks.Tree`, `Chunks.
   - A tree padded to depth d that holds more than 2^d leaves has no root: `Peaks.close` (and so `root`) and `MerkleTree.build` trap on it. Its `capacity` is 2^d, so `load` and the chunk verifier refuse more leaves without a trap.
   - The padding depth is at most 62: `Peaks.new` and `withDepth` trap on a deeper `#zeros` fill, or one whose table is too short, and `close` on a record made by hand with one.
   - A chunk verifier on a tree of d + 2 hashers takes up to 2^d leaves: make its tree with `withDepth(d)`.
+  - Built on `sha2` 0.4.0, whose `Hasher` is 8 `Nat32` words. Allocation-free on the 64-bit heap (moc 2.x); on the 32-bit heap Motoko boxes large `Nat32` values, so the hashing allocates there.

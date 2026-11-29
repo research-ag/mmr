@@ -129,14 +129,14 @@ module {
     assert root.size() == 32;
     var rest = length.toNat64();
     // The length chunk is written straight into a hasher, so that no array
-    // and no Blob is made for it. A `Hasher` holds its 32 bytes as 16
-    // half-words, each two bytes with the first one high; the length takes
-    // the first eight bytes, lowest first, and the rest stay zero.
+    // and no Blob is made for it. A `Hasher` holds its 32 bytes as 8 words,
+    // each four bytes with the first one high; the length takes the first
+    // eight bytes, lowest first, and the rest stay zero.
     let h = Hasher.new();
     var k = 0;
-    while (k < 4) {
-      h[k] := (((rest & 0xff) << 8) | ((rest >> 8) & 0xff)).toNat().toNat16();
-      rest >>= 16;
+    while (k < 2) {
+      h[k] := (((rest & 0xff) << 24) | (((rest >> 8) & 0xff) << 16) | (((rest >> 16) & 0xff) << 8) | ((rest >> 24) & 0xff)).toNat().toNat32();
+      rest >>= 32;
       k += 1;
     };
     h.combineBlob32State(root, h);

@@ -58,3 +58,30 @@ do {
   assert deposits.rootWithLength() == Reference.withLength(z[32], 0);
   assert ZeroPadded.merkleize([], null) == z[0];
 };
+
+// The length chunk, byte by byte.
+//
+// `mixInLength` writes the length into the hasher's state words directly.
+// Lengths that use every one of its eight bytes, and that cross from the
+// first word into the second, are compared with the reference, which builds
+// the chunk byte by byte.
+do {
+  let root = Reference.padded([], 3);
+  let lengths : [Nat] = [
+    0x01,
+    0x0102,
+    0x010203,
+    0x01020304,
+    0x0102030405,
+    0x010203040506,
+    0x01020304050607,
+    0x0102030405060708,
+    0xffffffff,
+    0x100000000,
+    0xfedcba9876543210,
+    0xffffffffffffffff,
+  ];
+  for (length in lengths.values()) {
+    assert ZeroPadded.mixInLength(root, length) == Reference.withLength(root, length);
+  };
+};
