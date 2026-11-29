@@ -25,12 +25,14 @@
 /// chunk, of whatever kind (malformed, too long, not matching the root), makes
 /// the verifier FAILED (`broken`): it accepts nothing more. A
 /// canister that traps on a rejected chunk gets the same by the trap rolling
-/// the call back; one that does not must drop the verifier.
+/// the call back; one that does not must drop or `reset` the verifier.
 ///
 /// A verifier works on a tree (`onTree`), which takes its rules from the
 /// tree. The presets' `verifier` makes a tree for it, and their `verifierOn`
 /// takes one of the caller's: one tree, allocated once, can serve one
-/// verifier after another.
+/// verifier after another. One verifier can also serve one upload after
+/// another: `reset` empties the tree and runs it again for a new root,
+/// allocating nothing.
 ///
 /// === Cost ===
 ///
@@ -54,8 +56,8 @@ module {
   /// The verifier's state. A static record that can be declared `stable`;
   /// its shape is part of the package's interface.
   public type Verifier = {
-    /// The root the leaves must hash to.
-    root : Blob;
+    /// The root the leaves must hash to (`reset` replaces it).
+    var root : Blob;
     /// The tree over the leaves accepted so far; `tree.count` is their number.
     tree : Peaks.Tree;
     /// Whether equal siblings are rejected (see `Bitcoin`).
@@ -91,11 +93,22 @@ module {
     assert root.size() == 32;
     tree.count := 0;
     {
-      root;
+      var root = root;
       tree;
       checked;
       var state = #running;
     };
+  };
+
+  /// Reset the verifier to verify another list, against `root` (32 bytes):
+  /// the tree is emptied and the verifier is `#running` again, whether it
+  /// was running, done or failed. The tree, with its rules, and `checked`
+  /// stay, and nothing is allocated.
+  public func reset(self : Verifier, root : Blob) {
+    assert root.size() == 32;
+    self.tree.count := 0;
+    self.root := root;
+    self.state := #running;
   };
 
   /// The number of leaves accepted so far.

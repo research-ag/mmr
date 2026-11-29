@@ -92,6 +92,33 @@ for (n in ([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 23, 31, 32, 33, 64, 100, 
 // above the 8 leaves are, as a list of 4 leaves, a tree with the same root,
 // and the verifier accepts them as such. The caller must know the leaf count
 // from elsewhere.
+// `reset` runs one verifier for one upload after another: after completion,
+// after a failure and mid-upload, the tree is emptied and another list
+// verifies against the new root.
+do {
+  let a = leaves(5);
+  let b = leaves(9);
+  let v = Bitcoin.verifier(Reference.bitcoin(a), 10);
+  assert v.advance(a, []) and v.complete();
+
+  // after completion
+  v.reset(Reference.bitcoin(b));
+  assert v.count() == 0 and not v.complete() and not v.broken();
+  assert v.advance(b, []) and v.complete();
+
+  // after a failure
+  v.reset(Reference.bitcoin(a));
+  assert not v.advance(flipFirst(a), []) and v.broken();
+  v.reset(Reference.bitcoin(a));
+  assert not v.broken() and v.advance(a, []) and v.complete();
+
+  // mid-upload
+  v.reset(Reference.bitcoin(b));
+  assert v.advance(slice(b, 0, 4), Bitcoin.merkleTree(b).rightPeaks(4));
+  v.reset(Reference.bitcoin(a));
+  assert v.count() == 0 and v.advance(a, []) and v.complete();
+};
+
 do {
   let eight = leaves(8);
   let level1 = Array.tabulate<Blob>(4, func(i) = Reference.dsha(eight[2 * i], eight[2 * i + 1]));

@@ -104,7 +104,7 @@ do {
   let root = full.root();
   let tree = Peaks.withDepth(depth, true, #copy);
   let record = alloc(func() { ignore Chunks.onTree(root, tree, true) });
-  assert record > 0 and record <= 128; // four fields, one of them mutable
+  assert record > 0 and record <= 128; // four fields, two of them mutable
   let deep = Peaks.withDepth(40, true, #copy);
   check("Chunks.onTree, depth 40", alloc(func() { ignore Chunks.onTree(root, deep, true) }), record);
 
@@ -138,4 +138,9 @@ do {
   check("too long a proof", alloc(func() { assert not v.advance(rest, long) }), 0);
   check("advance rejected", alloc(func() { assert not v.advance(forged, []) }), 0);
   check("broken", alloc(func() { assert v.broken() and not v.advance(rest, []) }), 0);
+
+  // `reset` recovers the failed verifier for the next upload, allocating
+  // nothing, and the whole list verifies again on the same tree.
+  check("reset", alloc(func() { v.reset(root) }), 0);
+  assert not v.broken() and v.advance(ls, []) and v.complete();
 };
