@@ -84,7 +84,7 @@ module {
   /// The proof for the first `m` leaves (0 <= m <= n): the PEAKS TO THE RIGHT
   /// of leaf m - 1, lowest first. These are the right siblings of that leaf's
   /// ancestors, as far as they cover real leaves; empty for m = n. This is
-  /// what `Peaks.close` and `Chunks.verifyChunk` take as `proof`, for m >= 1:
+  /// what `Peaks.close` and `Chunks.advance` take as `proof`, for m >= 1:
   /// they work on a tree that holds at least one leaf. For m = 0 it is the
   /// root alone, the whole tree to the right of nothing.
   public func rightPeaks(self : MerkleTree, m : Nat) : [Blob] {

@@ -114,7 +114,7 @@ module {
             let p = bitcoinPlans[ci];
             var c = 0;
             while (c < 3) {
-              assert p.verifier.verifyChunk(p.chunks[c], p.proofs[c]);
+              assert p.verifier.advance(p.chunks[c], p.proofs[c]);
               c += 1;
             };
           };
@@ -122,7 +122,7 @@ module {
             let p = baggedPlans[ci];
             var c = 0;
             while (c < 3) {
-              assert p.verifier.verifyChunk(p.chunks[c], p.proofs[c]);
+              assert p.verifier.advance(p.chunks[c], p.proofs[c]);
               c += 1;
             };
           };

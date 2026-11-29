@@ -86,8 +86,8 @@ do {
       let forged = Array.tabulate<Blob>(m2 - m, func(i) = if (i == 0) ls[(m + 500) % n] else ls[m + i]);
       let proof = full.rightPeaks(m2);
       let spare = make(full.root());
-      check(name # ": verifyChunk rejected, to " # m2.toText(), alloc(func() { assert not spare.verifyChunk(forged, proof) }), 0);
-      check(name # ": verifyChunk, to " # m2.toText(), alloc(func() { assert v.verifyChunk(chunk, proof) }), 0);
+      check(name # ": advance rejected, to " # m2.toText(), alloc(func() { assert not spare.advance(forged, proof) }), 0);
+      check(name # ": advance, to " # m2.toText(), alloc(func() { assert v.advance(chunk, proof) }), 0);
       m := m2;
     };
     assert v.complete();
@@ -104,7 +104,7 @@ do {
   let root = full.root();
   let tree = Peaks.withDepth(depth, true, #copy);
   let record = alloc(func() { ignore Chunks.onTree(root, tree, true) });
-  assert record > 0 and record <= 128; // six fields, two of them mutable
+  assert record > 0 and record <= 128; // four fields, one of them mutable
   let deep = Peaks.withDepth(40, true, #copy);
   check("Chunks.onTree, depth 40", alloc(func() { ignore Chunks.onTree(root, deep, true) }), record);
 
@@ -126,7 +126,7 @@ do {
   for (m2 in ([1, 2, 300, 617] : [Nat]).values()) {
     let chunk = Array.tabulate<Blob>(m2 - m, func(i) = ls[m + i]);
     let proof = full.rightPeaks(m2);
-    check("verifyChunk, to " # m2.toText(), alloc(func() { assert v.verifyChunk(chunk, proof) }), 0);
+    check("advance, to " # m2.toText(), alloc(func() { assert v.advance(chunk, proof) }), 0);
     m := m2;
   };
 
@@ -135,7 +135,7 @@ do {
   let rest = Array.tabulate<Blob>(n - m, func(i) = ls[m + i]);
   let forged = Array.tabulate<Blob>(n - m, func(i) = if (i == 7) ls[0] else ls[m + i]);
   let long = Array.tabulate<Blob>(depth + 1, func(i) = ls[i]);
-  check("too long a proof", alloc(func() { assert not v.verifyChunk(rest, long) }), 0);
-  check("verifyChunk rejected", alloc(func() { assert not v.verifyChunk(forged, []) }), 0);
-  check("broken", alloc(func() { assert v.broken() and not v.verifyChunk(rest, []) }), 0);
+  check("too long a proof", alloc(func() { assert not v.advance(rest, long) }), 0);
+  check("advance rejected", alloc(func() { assert not v.advance(forged, []) }), 0);
+  check("broken", alloc(func() { assert v.broken() and not v.advance(rest, []) }), 0);
 };

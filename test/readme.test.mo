@@ -67,7 +67,7 @@ do {
   for ((from, to) in ([(0, 4), (4, 9), (9, 11)] : [(Nat, Nat)]).values()) {
     let chunk = Array.tabulate<Blob>(to - from, func(i) = txids[from + i]);
     let proof = full.rightPeaks(to);
-    if (not verifier.verifyChunk(chunk, proof)) assert false;
+    if (not verifier.advance(chunk, proof)) assert false;
     assert verifier.complete() == (to == 11);
   };
 };
@@ -82,7 +82,7 @@ do {
     for ((from, to) in ([(0, 3), (3, 11)] : [(Nat, Nat)]).values()) {
       let chunk = Array.tabulate<Blob>(to - from, func(i) = txids[from + i]);
       let proof = full.rightPeaks(to);
-      if (not verifier.verifyChunk(chunk, proof)) assert false;
+      if (not verifier.advance(chunk, proof)) assert false;
     };
     assert verifier.complete() and not verifier.broken();
   };

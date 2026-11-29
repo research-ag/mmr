@@ -60,12 +60,16 @@ module {
     tree : Peaks.Tree;
     /// Whether equal siblings are rejected (see `Bitcoin`).
     checked : Bool;
-    /// Whether a chunk has been accepted with an empty proof.
-    var done : Bool;
-    /// Whether a chunk was rejected after its leaves were added. The tree is
-    /// then half-updated and the verifier accepts nothing more.
-    var failed : Bool;
+    /// `#running` accepts chunks. `#done`: a chunk was accepted with an
+    /// empty proof. `#failed`: a chunk was rejected after its leaves were
+    /// added, and the tree is half-updated. Both are final: a closed
+    /// verifier accepts nothing more.
+    var state : State;
   };
+
+  /// The verifier's lifecycle: `#running` until a chunk with an empty proof
+  /// is accepted (`#done`) or any chunk is rejected (`#failed`).
+  public type State = { #running; #done; #failed };
 
   /// A verifier for the tree with root `root` (32 bytes), on `tree`. The tree
   /// is emptied (its count set to 0; what its hashers hold does not matter),
@@ -82,7 +86,7 @@ module {
   ///
   /// The presets have a `verifier` function that makes a tree with their
   /// rules for it, and a `verifierOn` function for a tree of the caller's.
-  /// A rejected chunk makes the verifier `failed`.
+  /// A rejected chunk makes the verifier `#failed`.
   public func onTree(root : Blob, tree : Peaks.Tree, checked : Bool) : Verifier {
     assert root.size() == 32;
     tree.count := 0;
@@ -90,8 +94,7 @@ module {
       root;
       tree;
       checked;
-      var done = false;
-      var failed = false;
+      var state = #running;
     };
   };
 
@@ -102,7 +105,7 @@ module {
   /// empty proof. In a Bitcoin tree with its checks, and in a bagged tree, no
   /// leaf can follow then. In a zero-padded tree an empty proof only says
   /// that all further leaves are zero.
-  public func complete(self : Verifier) : Bool = self.done;
+  public func complete(self : Verifier) : Bool = self.state == #done;
 
   func wellFormed(hashes : [Blob]) : Bool {
     var i = 0;
@@ -115,17 +118,19 @@ module {
 
   /// Whether the verifier has failed: a chunk was rejected after its leaves
   /// were added. It accepts nothing more.
-  public func broken(self : Verifier) : Bool = self.failed;
+  public func broken(self : Verifier) : Bool = self.state == #failed;
 
-  /// Verify the next chunk of leaves (32 bytes each) with the proof `next`
-  /// for the leaves after the chunk, and accept it if it checks out: `true`
-  /// and the verifier advances; otherwise `false`. An empty `next` claims
-  /// that the chunk is the last one. Allocation-free.
+  /// Advance the verifier by the next chunk of leaves (32 bytes each), with
+  /// the proof `next` for the leaves after the chunk: the chunk is checked
+  /// against the root and accepted if it checks out (`true`); otherwise the
+  /// verifier fails (`false`). An empty `next` claims that the chunk is the
+  /// last one. Allocation-free.
   ///
-  /// After `false` the verifier has failed, whatever was wrong with the chunk
-  /// (a call on a verifier that is done or has failed changes nothing).
-  public func verifyChunk(self : Verifier, leaves : [Blob], next : [Blob]) : Bool {
-    if (self.done or self.failed) return false;
+  /// `false` on a running verifier means it has failed, whatever was wrong
+  /// with the chunk; on a closed verifier (done or failed) nothing changes
+  /// and the call returns `false`.
+  public func advance(self : Verifier, leaves : [Blob], next : [Blob]) : Bool {
+    if (self.state != #running) return false;
     let tree = self.tree;
     // The verifier takes trees of up to 2^maxDepth leaves (see `onTree`),
     // whose proofs have at most one peak per level. A longer proof is not
@@ -139,7 +144,7 @@ module {
     if (
       leaves.size() == 0 or next.size() > maxDepth or not wellFormed(leaves) or not wellFormed(next) or leaves.size().toNat64() > maxLeaves - tree.count
     ) {
-      self.failed := true;
+      self.state := #failed;
       return false;
     };
     // 1. Add the chunk, in pairs. 2. and 3. Close the tree with the proof
@@ -148,10 +153,10 @@ module {
       tree.addAll(leaves, 0, leaves.size(), self.checked) and tree.close(next, self.checked) and tree.spare().equalsBlob32(self.root)
     ) {
       // 4. Keep the grown tree.
-      self.done := next.size() == 0;
+      if (next.size() == 0) self.state := #done;
       return true;
     };
-    self.failed := true;
+    self.state := #failed;
     false;
   };
 };

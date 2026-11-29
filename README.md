@@ -126,7 +126,7 @@ import Chunks "mo:merkle/Chunks";
 let verifier = Bitcoin.verifier(root, 14); // at most 2^14 transactions
 
 // per call: the next txids, and the uploader's proof for the rest
-if (not verifier.verifyChunk(chunk, proof)) { /* reject the call */ };
+if (not verifier.advance(chunk, proof)) { /* reject the call */ };
 if (verifier.complete()) { /* that was the last chunk */ };
 ```
 
@@ -143,7 +143,7 @@ let tree = Bitcoin.withDepth(14); // once: at most 2^14 transactions
 
 // per upload: a verifier on that tree
 let verifier = Bitcoin.verifierOn(root, tree);
-if (not verifier.verifyChunk(chunk, proof)) { /* trap */ };
+if (not verifier.advance(chunk, proof)) { /* trap */ };
 ```
 
 `Bagged` and `ZeroPadded` have a `verifierOn` as well, which traps on a tree of another format; `Chunks.onTree` is the general form, for a tree of any format.

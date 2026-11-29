@@ -35,7 +35,7 @@ do {
   };
   let full = Bitcoin.merkleTree(big);
   let v = Bitcoin.verifier(full.root(), 13);
-  check("verifyChunk, 5000 leaves in one chunk", alloc(func() { assert v.verifyChunk(big, []) }), 0);
+  check("advance, 5000 leaves in one chunk", alloc(func() { assert v.advance(big, []) }), 0);
 };
 
 // The one-shot roots.

@@ -50,9 +50,9 @@ for (n in ([2, 3, 5, 6, 7, 11, 12, 13, 16, 100] : [Nat]).values()) {
       for (cut in Nat.range(1, mutated.size() + 1)) {
         for (v in [Bitcoin.verifier(root, 10), Chunks.onTree(root, bare, true)].values()) {
           if (cut == mutated.size()) {
-            assert not v.verifyChunk(mutated, []);
+            assert not v.advance(mutated, []);
           } else {
-            assert not (v.verifyChunk(slice(mutated, 0, cut), full.rightPeaks(cut)) and v.verifyChunk(slice(mutated, cut, mutated.size()), []));
+            assert not (v.advance(slice(mutated, 0, cut), full.rightPeaks(cut)) and v.advance(slice(mutated, cut, mutated.size()), []));
           };
         };
       };
@@ -72,7 +72,7 @@ do {
   func rejects(list : [Blob], chunk : [Blob], proof : [Blob]) : Bool {
     let v = Bitcoin.verifier(Reference.bitcoin(list), 10);
     let w = Chunks.onTree(Reference.bitcoin(list), bare, true);
-    not v.verifyChunk(chunk, proof) and v.broken() and not w.verifyChunk(chunk, proof) and w.broken();
+    not v.advance(chunk, proof) and v.broken() and not w.advance(chunk, proof) and w.broken();
   };
 
   // in adding: two leaves, and two nodes one level up
@@ -90,11 +90,11 @@ do {
   // An honest block: the proof may not name what Bitcoin would duplicate.
   let five = slice(t, 0, 5);
   let v5 = Bitcoin.verifier(Reference.bitcoin(five), 10);
-  assert not Bitcoin.verifier(Reference.bitcoin(five), 10).verifyChunk(five, [t[4]]);
-  assert v5.verifyChunk(five, []) and v5.complete();
+  assert not Bitcoin.verifier(Reference.bitcoin(five), 10).advance(five, [t[4]]);
+  assert v5.advance(five, []) and v5.complete();
   let v6 = Bitcoin.verifier(Reference.bitcoin(t), 10);
-  assert not Bitcoin.verifier(Reference.bitcoin(t), 10).verifyChunk(t, [h(t[4], t[5])]);
-  assert v6.verifyChunk(t, []) and v6.complete();
+  assert not Bitcoin.verifier(Reference.bitcoin(t), 10).advance(t, [h(t[4], t[5])]);
+  assert v6.advance(t, []) and v6.complete();
 
   // Pairs: the checked form refuses two equal leaves, and the same pair
   // twice, which would be two equal nodes one level up.

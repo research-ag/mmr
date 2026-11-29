@@ -48,9 +48,9 @@ do {
   let wide = Peaks.withDepth(10, false, ZeroPadded.fillOf(5));
   let ls = leaves(33);
   let v = ZeroPadded.verifierOn(Reference.padded(slice(ls, 0, 32), 5), wide);
-  assert not v.verifyChunk(ls, []) and v.broken() and wide.count == 0;
+  assert not v.advance(ls, []) and v.broken() and wide.count == 0;
   let w = ZeroPadded.verifierOn(Reference.padded(slice(ls, 0, 32), 5), wide);
-  assert w.verifyChunk(slice(ls, 0, 32), []) and w.complete();
+  assert w.advance(slice(ls, 0, 32), []) and w.complete();
 };
 
 // The verifier's limit is 2^d for a tree of d + 2 hashers. A tree from
@@ -59,9 +59,9 @@ do {
   let ls = leaves(5);
   let t = Bitcoin.new(5);
   assert t.capacity() == 7;
-  assert not Bitcoin.verifierOn(Reference.bitcoin(ls), t).verifyChunk(ls, []);
+  assert not Bitcoin.verifierOn(Reference.bitcoin(ls), t).advance(ls, []);
   let four = slice(ls, 0, 4);
-  assert Bitcoin.verifierOn(Reference.bitcoin(four), t).verifyChunk(four, []);
+  assert Bitcoin.verifierOn(Reference.bitcoin(four), t).advance(four, []);
 };
 
 let sizes : [Nat] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 23, 31, 32, 33, 64, 100, 257];
@@ -88,7 +88,7 @@ for (n in sizes.values()) {
       ];
       for ((c, pr) in bads.values()) {
         let w = Chunks.onTree(root, tree, checked);
-        assert not w.verifyChunk(c, pr) and w.broken() and w.count() == 0;
+        assert not w.advance(c, pr) and w.broken() and w.count() == 0;
       };
     };
 
@@ -99,10 +99,10 @@ for (n in sizes.values()) {
       assert v.count() == 0 and not v.broken();
       for (m2 in Fixtures.chunkEnds(n, step).values()) {
         let m = v.count().toNat();
-        assert v.verifyChunk(slice(ls, m, m2), full.rightPeaks(m2)) and v.count() == m2.toNat64();
+        assert v.advance(slice(ls, m, m2), full.rightPeaks(m2)) and v.count() == m2.toNat64();
       };
       assert v.complete() and not v.broken();
-      assert not v.verifyChunk([ls[0]], []);
+      assert not v.advance([ls[0]], []);
     };
 
     // A forged leaf, at each chunk in turn: refused, and nothing after it
@@ -111,12 +111,12 @@ for (n in sizes.values()) {
     while (cut < n) {
       let cut2 = if (cut + 5 >= n) n else cut + 5;
       let v = Chunks.onTree(root, tree, checked);
-      if (cut > 0) assert v.verifyChunk(slice(ls, 0, cut), full.rightPeaks(cut));
+      if (cut > 0) assert v.advance(slice(ls, 0, cut), full.rightPeaks(cut));
       let chunk = slice(ls, cut, cut2);
       let p = full.rightPeaks(cut2);
-      assert not v.verifyChunk(flipFirst(chunk), p);
+      assert not v.advance(flipFirst(chunk), p);
       assert v.broken() and not v.complete();
-      assert not v.verifyChunk(chunk, p);
+      assert not v.advance(chunk, p);
       cut := cut2;
     };
 
@@ -124,7 +124,7 @@ for (n in sizes.values()) {
     if (n > 1) {
       let v = Chunks.onTree(root, tree, checked);
       let p = full.rightPeaks(1);
-      assert not v.verifyChunk([ls[0]], flipFirst(p));
+      assert not v.advance([ls[0]], flipFirst(p));
       assert v.broken();
     };
   };
@@ -144,8 +144,8 @@ for (n in ([1, 2, 7, 23, 100] : [Nat]).values()) {
   ];
   for ((v, full) in runs.values()) {
     assert v.count() == 0 and not v.complete();
-    assert v.verifyChunk(slice(ls, 0, cut), full.rightPeaks(cut));
-    if (cut < n) assert v.verifyChunk(slice(ls, cut, n), []);
+    assert v.advance(slice(ls, 0, cut), full.rightPeaks(cut));
+    if (cut < n) assert v.advance(slice(ls, cut, n), []);
     assert v.count() == n.toNat64() and not v.broken();
   };
   // a zero-padded tree is complete only at its full depth
@@ -154,9 +154,9 @@ for (n in ([1, 2, 7, 23, 100] : [Nat]).values()) {
   // As `new` does, these check for equal siblings in Bitcoin only.
   if (n >= 2) {
     let twice = Array.tabulate<Blob>(n, func(i) = if (i == 1) ls[0] else ls[i]);
-    assert not Bitcoin.verifierOn(Reference.bitcoin(twice), trees[0]).verifyChunk(twice, []);
-    assert Bagged.verifierOn(Reference.bagged(twice), trees[1]).verifyChunk(twice, []);
-    assert ZeroPadded.verifierOn(Reference.padded(twice, depth), zTree).verifyChunk(twice, []);
+    assert not Bitcoin.verifierOn(Reference.bitcoin(twice), trees[0]).advance(twice, []);
+    assert Bagged.verifierOn(Reference.bagged(twice), trees[1]).advance(twice, []);
+    assert ZeroPadded.verifierOn(Reference.padded(twice, depth), zTree).advance(twice, []);
   };
   // the tree of a zero-padded verifier is still the caller's tree
   assert zTree.count == n.toNat64();
@@ -172,7 +172,7 @@ do {
   let p = full.rightPeaks(1);
   assert p.size() == 3;
   let v = Bitcoin.verifier(Reference.bitcoin(eight), 3);
-  assert not Bitcoin.verifier(Reference.bitcoin(eight), 3).verifyChunk([eight[0]], p.concat([leaf(999)]));
-  assert v.verifyChunk([eight[0]], p);
-  assert v.verifyChunk(slice(eight, 1, 8), []) and v.complete();
+  assert not Bitcoin.verifier(Reference.bitcoin(eight), 3).advance([eight[0]], p.concat([leaf(999)]));
+  assert v.advance([eight[0]], p);
+  assert v.advance(slice(eight, 1, 8), []) and v.complete();
 };
