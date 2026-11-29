@@ -76,14 +76,20 @@ func battery(ls : [Blob], full : MerkleTree.MerkleTree, root : Blob, make : Blob
 
 for (n in ([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 23, 31, 32, 33, 64, 100, 257] : [Nat]).values()) {
   let ls = leaves(n);
-  battery(ls, Bitcoin.merkleTree(ls), Reference.bitcoin(ls), func(r) = Bitcoin.verifier(r, 10), true);
-  battery(ls, Bagged.merkleTree(ls), Reference.bagged(ls), func(r) = Bagged.verifier(r, 10), true);
-  battery(ls, ZeroPadded.merkleTree(ls, depth), Reference.padded(ls, depth), func(r) = ZeroPadded.verifier(r, depth), false);
+  battery(ls, Bitcoin.merkleTree(ls), Reference.bitcoin(ls), func(r) { let v = Bitcoin.verifier(10); v.reset(r); v }, true);
+  battery(ls, Bagged.merkleTree(ls), Reference.bagged(ls), func(r) { let v = Bagged.verifier(10); v.reset(r); v }, true);
+  battery(ls, ZeroPadded.merkleTree(ls, depth), Reference.padded(ls, depth), func(r) { let v = ZeroPadded.verifier(depth); v.reset(r); v }, false);
 
   // More leaves than the verifier has room for are rejected.
   let d = depthFor(n);
-  assert Bitcoin.verifier(Reference.bitcoin(ls), d).advance(ls, []);
-  if (d > 0) assert not Bitcoin.verifier(Reference.bitcoin(ls), d - 1 : Nat).advance(ls, []);
+  let fits = Bitcoin.verifier(d);
+  fits.reset(Reference.bitcoin(ls));
+  assert fits.advance(ls, []);
+  if (d > 0) {
+    let tight = Bitcoin.verifier(d - 1 : Nat);
+    tight.reset(Reference.bitcoin(ls));
+    assert not tight.advance(ls, []);
+  };
 };
 
 // The known limit: a whole level verifies as a shorter list.
@@ -98,7 +104,11 @@ for (n in ([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 23, 31, 32, 33, 64, 100, 
 do {
   let a = leaves(5);
   let b = leaves(9);
-  let v = Bitcoin.verifier(Reference.bitcoin(a), 10);
+  // idle from construction: nothing is accepted before the first reset
+  let v = Bitcoin.verifier(10);
+  assert v.count() == 0 and not v.complete() and not v.broken();
+  assert not v.advance(a, []) and not v.broken();
+  v.reset(Reference.bitcoin(a));
   assert v.advance(a, []) and v.complete();
 
   // after completion
@@ -123,6 +133,7 @@ do {
   let eight = leaves(8);
   let level1 = Array.tabulate<Blob>(4, func(i) = Reference.dsha(eight[2 * i], eight[2 * i + 1]));
   assert Bitcoin.merkleRoot(level1) == Reference.bitcoin(eight);
-  let v = Bitcoin.verifier(Reference.bitcoin(eight), 10);
+  let v = Bitcoin.verifier(10);
+  v.reset(Reference.bitcoin(eight));
   assert v.advance(level1, []) and v.complete() and v.count() == 4;
 };

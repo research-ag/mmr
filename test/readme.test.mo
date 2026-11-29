@@ -63,7 +63,8 @@ do {
 do {
   let root = Bitcoin.merkleRoot(txids);
   let full = Bitcoin.merkleTree(txids);
-  let verifier = Bitcoin.verifier(root, 14);
+  let verifier = Bitcoin.verifier(14);
+  verifier.reset(root);
   for ((from, to) in ([(0, 4), (4, 9), (9, 11)] : [(Nat, Nat)]).values()) {
     let chunk = Array.tabulate<Blob>(to - from, func(i) = txids[from + i]);
     let proof = full.rightPeaks(to);
@@ -76,7 +77,7 @@ do {
 do {
   let root = Bitcoin.merkleRoot(txids);
   let full = Bitcoin.merkleTree(txids);
-  let verifier = Bitcoin.verifier(root, 14);
+  let verifier = Bitcoin.verifier(14);
   for (upload in Nat.range(0, 2)) {
     verifier.reset(root);
     for ((from, to) in ([(0, 3), (3, 11)] : [(Nat, Nat)]).values()) {

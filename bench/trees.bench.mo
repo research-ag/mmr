@@ -61,13 +61,17 @@ module {
     let bitcoinPlans = leaves.map<[Blob], Plan>(
       func(ls) {
         let full = Bitcoin.merkleTree(ls);
-        plan(ls, full, Bitcoin.verifier(full.root(), 13));
+        let v = Bitcoin.verifier(13);
+        v.reset(full.root());
+        plan(ls, full, v);
       }
     );
     let baggedPlans = leaves.map<[Blob], Plan>(
       func(ls) {
         let full = Bagged.merkleTree(ls);
-        plan(ls, full, Bagged.verifier(full.root(), 13));
+        let v = Bagged.verifier(13);
+        v.reset(full.root());
+        plan(ls, full, v);
       }
     );
 

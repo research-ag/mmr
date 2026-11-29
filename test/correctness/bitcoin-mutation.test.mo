@@ -13,10 +13,10 @@ import Array "mo:core/Array";
 import Fixtures "../support/Fixtures";
 import Reference "../support/Reference";
 
-let { leaf; leaves; slice } = Fixtures;
+let { leaves; slice } = Fixtures;
 
 // A long-lived verifier, `reset` for each list below, beside the fresh ones.
-let reused = Chunks.new(leaf(0), Peaks.withDepth(10, true, #copy), true);
+let reused = Chunks.new(Peaks.withDepth(10, true, #copy), true);
 
 // Mutated lists.
 //
@@ -49,7 +49,9 @@ for (n in ([2, 3, 5, 6, 7, 11, 12, 13, 16, 100] : [Nat]).values()) {
       let full = Bitcoin.merkleTree(mutated);
       for (cut in Nat.range(1, mutated.size() + 1)) {
         reused.reset(root);
-        for (v in [Bitcoin.verifier(root, 10), reused].values()) {
+        let fresh = Bitcoin.verifier(10);
+        fresh.reset(root);
+        for (v in [fresh, reused].values()) {
           if (cut == mutated.size()) {
             assert not v.advance(mutated, []);
           } else {
@@ -71,7 +73,8 @@ do {
   // Whether a verifier, fresh and reused, rejects the chunk and is failed
   // by it.
   func rejects(list : [Blob], chunk : [Blob], proof : [Blob]) : Bool {
-    let v = Bitcoin.verifier(Reference.bitcoin(list), 10);
+    let v = Bitcoin.verifier(10);
+    v.reset(Reference.bitcoin(list));
     reused.reset(Reference.bitcoin(list));
     not v.advance(chunk, proof) and v.broken() and not reused.advance(chunk, proof) and reused.broken();
   };
@@ -90,11 +93,17 @@ do {
 
   // An honest block: the proof may not name what Bitcoin would duplicate.
   let five = slice(t, 0, 5);
-  let v5 = Bitcoin.verifier(Reference.bitcoin(five), 10);
-  assert not Bitcoin.verifier(Reference.bitcoin(five), 10).advance(five, [t[4]]);
+  let v5 = Bitcoin.verifier(10);
+  v5.reset(Reference.bitcoin(five));
+  let w5 = Bitcoin.verifier(10);
+  w5.reset(Reference.bitcoin(five));
+  assert not w5.advance(five, [t[4]]);
   assert v5.advance(five, []) and v5.complete();
-  let v6 = Bitcoin.verifier(Reference.bitcoin(t), 10);
-  assert not Bitcoin.verifier(Reference.bitcoin(t), 10).advance(t, [h(t[4], t[5])]);
+  let v6 = Bitcoin.verifier(10);
+  v6.reset(Reference.bitcoin(t));
+  let w6 = Bitcoin.verifier(10);
+  w6.reset(Reference.bitcoin(t));
+  assert not w6.advance(t, [h(t[4], t[5])]);
   assert v6.advance(t, []) and v6.complete();
 
   // Pairs: the checked form refuses two equal leaves, and the same pair

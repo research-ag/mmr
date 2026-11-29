@@ -74,9 +74,9 @@ do {
 // A rejection fails a verifier, so a spare one takes it.
 do {
   let kinds : [(Text, MerkleTree.MerkleTree, Blob -> Chunks.Verifier)] = [
-    ("Bitcoin", Bitcoin.merkleTree(ls), func(r) = Bitcoin.verifier(r, depth)),
-    ("bagged", Bagged.merkleTree(ls), func(r) = Bagged.verifier(r, depth)),
-    ("zero-padded", ZeroPadded.merkleTree(ls, depth), func(r) = ZeroPadded.verifier(r, depth)),
+    ("Bitcoin", Bitcoin.merkleTree(ls), func(r : Blob) : Chunks.Verifier { let v = Bitcoin.verifier(depth); v.reset(r); v }),
+    ("bagged", Bagged.merkleTree(ls), func(r : Blob) : Chunks.Verifier { let v = Bagged.verifier(depth); v.reset(r); v }),
+    ("zero-padded", ZeroPadded.merkleTree(ls, depth), func(r : Blob) : Chunks.Verifier { let v = ZeroPadded.verifier(depth); v.reset(r); v }),
   ];
   for ((name, full, make) in kinds.values()) {
     let v = make(full.root());
@@ -103,19 +103,20 @@ do {
   let full = Bitcoin.merkleTree(ls);
   let root = full.root();
   let pool = alloc(func() { ignore Peaks.withDepth(depth, true, #copy) });
-  let record = (alloc(func() { ignore Chunks.new(root, Peaks.withDepth(depth, true, #copy), true) }) - pool) : Nat;
+  let record = (alloc(func() { ignore Chunks.new(Peaks.withDepth(depth, true, #copy), true) }) - pool) : Nat;
   assert record > 0 and record <= 128; // four fields, two of them mutable
   let deepPool = alloc(func() { ignore Peaks.withDepth(40, true, #copy) });
-  check("Chunks.new, depth 40", alloc(func() { ignore Chunks.new(root, Peaks.withDepth(40, true, #copy), true) }), deepPool + record);
-  check("Bitcoin.verifier", alloc(func() { ignore Bitcoin.verifier(root, depth) }), pool + record);
+  check("Chunks.new, depth 40", alloc(func() { ignore Chunks.new(Peaks.withDepth(40, true, #copy), true) }), deepPool + record);
+  check("Bitcoin.verifier", alloc(func() { ignore Bitcoin.verifier(depth) }), pool + record);
   let singlePool = alloc(func() { ignore Peaks.withDepth(depth, false, #skip) });
-  check("Bagged.verifier", alloc(func() { ignore Bagged.verifier(root, depth) }), singlePool + record);
+  check("Bagged.verifier", alloc(func() { ignore Bagged.verifier(depth) }), singlePool + record);
   let fillRecord = alloc(func() { ignore ZeroPadded.fillOf(depth) });
   assert fillRecord > 0 and fillRecord <= 96; // the small record; the table is shared, not built
-  check("ZeroPadded.verifier", alloc(func() { ignore ZeroPadded.verifier(root, depth) }), singlePool + record + fillRecord);
+  check("ZeroPadded.verifier", alloc(func() { ignore ZeroPadded.verifier(depth) }), singlePool + record + fillRecord);
 
   // Chunks at odd and even offsets are accepted with nothing allocated.
-  let v = Chunks.new(root, Peaks.withDepth(depth, true, #copy), true);
+  let v = Chunks.new(Peaks.withDepth(depth, true, #copy), true);
+  check("reset from idle", alloc(func() { v.reset(root) }), 0);
   var m = 0;
   for (m2 in ([1, 2, 300, 617] : [Nat]).values()) {
     let chunk = Array.tabulate<Blob>(m2 - m, func(i) = ls[m + i]);

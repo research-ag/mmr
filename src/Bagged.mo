@@ -84,10 +84,11 @@ module {
     sn == 0 and node.equalsBlob32(root);
   };
 
-  /// A chunk verifier for the tree with root `root` and at most 2^maxDepth
-  /// leaves. The last chunk is recognised by its empty proof. See `Chunks`,
-  /// and the note above: the root does not say how many leaves there are.
-  public func verifier(root : Blob, maxDepth : Nat) : Chunks.Verifier = Chunks.new(root, withDepth(maxDepth), false);
+  /// A chunk verifier for trees of at most 2^maxDepth leaves. Created
+  /// `#idle`: `reset(root)` aims it at a tree's root. The last chunk is
+  /// recognised by its empty proof. See `Chunks`, and the note above: the
+  /// root does not say how many leaves there are.
+  public func verifier(maxDepth : Nat) : Chunks.Verifier = Chunks.new(withDepth(maxDepth), false);
 
   /// The whole tree over `leaves`, for `MerkleTree.rightPeaks` (the proofs of
   /// the chunk verifier) and `MerkleTree.branch` (inclusion proofs).

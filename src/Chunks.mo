@@ -29,8 +29,10 @@
 ///
 /// A verifier owns a tree (`new`), handed over at construction, and takes
 /// its rules from it. The presets' `verifier` makes a tree with their rules
-/// for it. One verifier can serve one upload after another: `reset` empties
-/// the tree and runs it again for a new root, allocating nothing.
+/// for it. A verifier is created `#idle`, with no root; `reset` aims it at
+/// a root and starts it, and one verifier serves one upload after another:
+/// each `reset` empties the tree and runs it again for a new root,
+/// allocating nothing.
 ///
 /// === Cost ===
 ///
@@ -54,29 +56,33 @@ module {
   /// The verifier's state. A static record that can be declared `stable`;
   /// its shape is part of the package's interface.
   public type Verifier = {
-    /// The root the leaves must hash to (`reset` replaces it).
+    /// The root the leaves must hash to; 32 zero bytes and meaningless
+    /// while `#idle` (`reset` sets it).
     var root : Blob;
     /// The tree over the leaves accepted so far; `tree.count` is their number.
     tree : Peaks.Tree;
     /// Whether equal siblings are rejected (see `Bitcoin`).
     checked : Bool;
-    /// `#running` accepts chunks. `#done`: a chunk was accepted with an
-    /// empty proof. `#failed`: a chunk was rejected after its leaves were
-    /// added, and the tree is half-updated. Both are final: a closed
-    /// verifier accepts nothing more.
+    /// `#idle` awaits the first `reset` and accepts nothing. `#running`
+    /// accepts chunks. `#done`: a chunk was accepted with an empty proof.
+    /// `#failed`: a chunk was rejected after its leaves were added, and the
+    /// tree is half-updated. A verifier that is not `#running` accepts
+    /// nothing until `reset`.
     var state : State;
   };
 
-  /// The verifier's lifecycle: `#running` until a chunk with an empty proof
-  /// is accepted (`#done`) or any chunk is rejected (`#failed`).
-  public type State = { #running; #done; #failed };
+  /// The verifier's lifecycle: `#idle` from construction until the first
+  /// `reset`, then `#running` until a chunk with an empty proof is accepted
+  /// (`#done`) or any chunk is rejected (`#failed`). `reset` returns it to
+  /// `#running` from any state.
+  public type State = { #idle; #running; #done; #failed };
 
-  /// A verifier for the tree with root `root` (32 bytes), owning `tree`:
-  /// the tree is handed over at construction and the caller must not use it
-  /// afterwards. It is emptied (its count set to 0; what its hashers hold
-  /// does not matter), and its rules, `double` and `fill`, are the
-  /// verifier's. With `checked`, a chunk that would combine two equal
-  /// siblings is rejected.
+  /// A verifier owning `tree`: the tree is handed over at construction and
+  /// the caller must not use it afterwards. It is emptied (its count set to
+  /// 0; what its hashers hold does not matter), and its rules, `double` and
+  /// `fill`, are the verifier's. With `checked`, a chunk that would combine
+  /// two equal siblings is rejected. The verifier starts `#idle`, with no
+  /// root: the first `reset` gives it one and starts it.
   ///
   /// A tree of d + 2 hashers verifies up to 2^d leaves, with proofs of up to
   /// d peaks, and a zero-padded one no more than its places. That is 2^d for
@@ -87,21 +93,20 @@ module {
   ///
   /// The presets have a `verifier` function that makes a tree with their
   /// rules for it. A rejected chunk makes the verifier `#failed`.
-  public func new(root : Blob, tree : Peaks.Tree, checked : Bool) : Verifier {
-    assert root.size() == 32;
+  public func new(tree : Peaks.Tree, checked : Bool) : Verifier {
     tree.count := 0;
     {
-      var root = root;
+      var root : Blob = "\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00";
       tree;
       checked;
-      var state = #running;
+      var state = #idle;
     };
   };
 
-  /// Reset the verifier to verify another list, against `root` (32 bytes):
-  /// the tree is emptied and the verifier is `#running` again, whether it
-  /// was running, done or failed. The tree, with its rules, and `checked`
-  /// stay, and nothing is allocated.
+  /// Reset the verifier to verify a list against `root` (32 bytes): the
+  /// tree is emptied and the verifier is `#running`, whether it was idle,
+  /// running, done or failed. The tree, with its rules, and `checked` stay,
+  /// and nothing is allocated.
   public func reset(self : Verifier, root : Blob) {
     assert root.size() == 32;
     self.tree.count := 0;
@@ -138,8 +143,8 @@ module {
   /// last one. Allocation-free.
   ///
   /// `false` on a running verifier means it has failed, whatever was wrong
-  /// with the chunk; on a closed verifier (done or failed) nothing changes
-  /// and the call returns `false`.
+  /// with the chunk; on a verifier that is not running (idle, done or
+  /// failed) nothing changes and the call returns `false`.
   public func advance(self : Verifier, leaves : [Blob], next : [Blob]) : Bool {
     if (self.state != #running) return false;
     let tree = self.tree;

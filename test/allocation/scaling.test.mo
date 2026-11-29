@@ -34,7 +34,8 @@ do {
     check("close, 5000 leaves", alloc(func() { assert t.close([], true) }), 0);
   };
   let full = Bitcoin.merkleTree(big);
-  let v = Bitcoin.verifier(full.root(), 13);
+  let v = Bitcoin.verifier(13);
+  v.reset(full.root());
   check("advance, 5000 leaves in one chunk", alloc(func() { assert v.advance(big, []) }), 0);
 };
 

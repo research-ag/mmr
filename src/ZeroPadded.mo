@@ -173,11 +173,11 @@ module {
   public func verifyBranch(leaf : Blob, index : Nat, branch : [Blob], root : Blob) : Bool =
     Peaks.verifyBranch(leaf, index, branch, root, false);
 
-  /// A chunk verifier for the tree of 2^depth places with root `root` (the
-  /// root without the length mixed in). See `Chunks`. An empty proof says
-  /// only that every further chunk is zero; the number of chunks must be
-  /// known from elsewhere.
-  public func verifier(root : Blob, depth : Nat) : Chunks.Verifier = Chunks.new(root, new(depth), false);
+  /// A chunk verifier for trees of 2^depth places. Created `#idle`:
+  /// `reset(root)` aims it at a tree's root (the root without the length
+  /// mixed in). See `Chunks`. An empty proof says only that every further
+  /// chunk is zero; the number of chunks must be known from elsewhere.
+  public func verifier(depth : Nat) : Chunks.Verifier = Chunks.new(new(depth), false);
 
   /// The whole tree of 2^depth places over `chunks` (at least one), for
   /// `MerkleTree.rightPeaks` (the proofs of the chunk verifier) and

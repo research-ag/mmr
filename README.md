@@ -123,7 +123,8 @@ A canister that receives a long list in several calls can check each chunk when 
 import Bitcoin "mo:merkle/Bitcoin";
 import Chunks "mo:merkle/Chunks";
 
-let verifier = Bitcoin.verifier(root, 14); // at most 2^14 transactions
+let verifier = Bitcoin.verifier(14); // at most 2^14 transactions
+verifier.reset(root); // aim it at the block's Merkle root
 
 // per call: the next txids, and the uploader's proof for the rest
 if (not verifier.advance(chunk, proof)) { /* reject the call */ };
@@ -139,7 +140,7 @@ Each chunk costs its leaves plus one hash per level of the tree, so this suits a
 One verifier can serve all uploads: `reset` empties its tree and runs it again for a new root, allocating nothing.
 
 ```motoko
-let verifier = Bitcoin.verifier(root, 14); // once: at most 2^14 transactions
+let verifier = Bitcoin.verifier(14); // once: at most 2^14 transactions
 
 // per upload
 verifier.reset(root);

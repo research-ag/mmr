@@ -50,7 +50,8 @@ do {
   let wide = Peaks.withDepth(10, false, ZeroPadded.fillOf(5));
   let ls = leaves(33);
   let root = Reference.padded(slice(ls, 0, 32), 5);
-  let v = Chunks.new(root, wide, false);
+  let v = Chunks.new(wide, false);
+  v.reset(root);
   assert not v.advance(ls, []) and v.broken() and v.count() == 0;
   v.reset(root);
   assert v.advance(slice(ls, 0, 32), []) and v.complete();
@@ -62,7 +63,8 @@ do {
   let ls = leaves(5);
   let t = Bitcoin.new(5);
   assert t.capacity() == 7;
-  let v = Chunks.new(Reference.bitcoin(ls), t, true);
+  let v = Chunks.new(t, true);
+  v.reset(Reference.bitcoin(ls));
   assert not v.advance(ls, []);
   let four = slice(ls, 0, 4);
   v.reset(Reference.bitcoin(four));
@@ -72,9 +74,9 @@ do {
 let sizes : [Nat] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 23, 31, 32, 33, 64, 100, 257];
 
 // `Chunks.new` directly, with the check for equal siblings in Bitcoin: one
-// verifier per format, created once with a placeholder root and `reset` for
+// verifier per format, created once (idle, without a root) and `reset` for
 // every use below.
-let verifiers = [Chunks.new(leaf(0), trees[0], true), Chunks.new(leaf(0), trees[1], false), Chunks.new(leaf(0), trees[2], false)];
+let verifiers = [Chunks.new(trees[0], true), Chunks.new(trees[1], false), Chunks.new(trees[2], false)];
 for (n in sizes.values()) {
   let ls = leaves(n);
   let kinds : [(Chunks.Verifier, MerkleTree.MerkleTree, Blob)] = [
@@ -139,7 +141,7 @@ for (n in sizes.values()) {
 };
 
 // The presets' own form, reused the same way.
-let presets = [Bitcoin.verifier(leaf(0), depth), Bagged.verifier(leaf(0), depth), ZeroPadded.verifier(leaf(0), depth)];
+let presets = [Bitcoin.verifier(depth), Bagged.verifier(depth), ZeroPadded.verifier(depth)];
 for (n in ([1, 2, 7, 23, 100] : [Nat]).values()) {
   let ls = leaves(n);
   let cut = (n + 1) / 2;
@@ -179,8 +181,11 @@ do {
   let full = Bitcoin.merkleTree(eight);
   let p = full.rightPeaks(1);
   assert p.size() == 3;
-  let v = Bitcoin.verifier(Reference.bitcoin(eight), 3);
-  assert not Bitcoin.verifier(Reference.bitcoin(eight), 3).advance([eight[0]], p.concat([leaf(999)]));
+  let v = Bitcoin.verifier(3);
+  v.reset(Reference.bitcoin(eight));
+  let w = Bitcoin.verifier(3);
+  w.reset(Reference.bitcoin(eight));
+  assert not w.advance([eight[0]], p.concat([leaf(999)]));
   assert v.advance([eight[0]], p);
   assert v.advance(slice(eight, 1, 8), []) and v.complete();
 };

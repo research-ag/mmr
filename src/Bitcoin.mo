@@ -92,12 +92,12 @@ module {
   public func verifyBranch(txid : Blob, index : Nat, branch : [Blob], root : Blob) : Bool =
     Peaks.verifyBranch(txid, index, branch, root, true);
 
-  /// A chunk verifier for the block with Merkle root `root` and at most
-  /// 2^maxDepth transactions, with the check for equal siblings: proofs must
-  /// be minimal, the last chunk is recognised by its empty proof, and mutated
-  /// lists are rejected. See `Chunks`; `reset` reuses it for the next
-  /// block.
-  public func verifier(root : Blob, maxDepth : Nat) : Chunks.Verifier = Chunks.new(root, withDepth(maxDepth), true);
+  /// A chunk verifier for blocks of at most 2^maxDepth transactions, with
+  /// the check for equal siblings: proofs must be minimal, the last chunk is
+  /// recognised by its empty proof, and mutated lists are rejected. Created
+  /// `#idle`: `reset(root)` aims it at a block's Merkle root, once per
+  /// block. See `Chunks`.
+  public func verifier(maxDepth : Nat) : Chunks.Verifier = Chunks.new(withDepth(maxDepth), true);
 
   /// The whole tree over `txids`, for `MerkleTree.rightPeaks` (the proofs of
   /// the chunk verifier) and `MerkleTree.branch` (Merkle branches).
