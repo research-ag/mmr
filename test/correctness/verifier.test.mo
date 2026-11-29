@@ -92,6 +92,43 @@ for (n in ([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 23, 31, 32, 33, 64, 100, 
   };
 };
 
+// Every kind of rejection names its reason.
+//
+// The reason is kept in the failed state (`rejection`), for the canister's
+// error message, and `reset` clears it. Checks in their order: a reason
+// found up front leaves the tree untouched; equal siblings and a root
+// mismatch are found after the leaves are added.
+do {
+  let ls = leaves(4);
+  let root = Reference.bitcoin(ls);
+  let full = Bitcoin.merkleTree(ls);
+  func fails(chunk : [Blob], proof : [Blob], why : Chunks.Reject) {
+    let v = Bitcoin.verifier(10);
+    v.reset(root);
+    assert v.rejection() == null;
+    assert not v.advance(chunk, proof) and v.rejection() == ?why;
+    // the reason survives further calls and is cleared by reset
+    assert not v.advance(ls, []) and v.rejection() == ?why;
+    v.reset(root);
+    assert v.rejection() == null and v.advance(ls, []);
+  };
+  fails([], [], #emptyChunk);
+  fails(ls, Array.tabulate<Blob>(11, func(i) = leaf(i)), #tooLongProof);
+  fails([("short" : Blob)], [], #malformedLeaf);
+  fails(ls, [("short" : Blob)], #malformedProof);
+  fails(leaves(2000), [], #tooManyLeaves);
+  // Equal siblings in adding: two equal leaves, and the same pair twice,
+  // which makes two equal nodes one level up. In closing: a proof peak
+  // equal to the tree's.
+  fails([ls[0], ls[0], ls[2], ls[3]], [], #equalSiblings);
+  fails([ls[0], ls[1], ls[0], ls[1]], [], #equalSiblings);
+  fails(slice(ls, 0, 2), [Reference.dsha(ls[0], ls[1])], #equalSiblings);
+  fails([flip(ls[0]), ls[1], ls[2], ls[3]], [], #rootMismatch);
+  // an idle verifier refuses without a reason: it has not failed
+  let idle = Bitcoin.verifier(10);
+  assert not idle.advance(ls, []) and idle.rejection() == null and not idle.broken();
+};
+
 // The known limit: a whole level verifies as a shorter list.
 //
 // A Merkle root does not say how deep the tree is. The 4 nodes of the level

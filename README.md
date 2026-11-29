@@ -133,7 +133,7 @@ if (verifier.complete()) { /* that was the last chunk */ };
 
 The proof that goes with a chunk is the list of peaks to the right of the chunk's last leaf; the last chunk has an empty one.
 The uploader computes them from the whole tree, with `MerkleTree.rightPeaks`: `Bitcoin.merkleTree(txids).rightPeaks(m)` for a chunk that ends before leaf `m`.
-A rejected chunk fails the verifier (`broken()` is then `true`): it accepts nothing more. Verification allocates nothing.
+A rejected chunk fails the verifier (`broken()`), and `rejection()` says why (a malformed or oversized chunk or proof, equal siblings, a root mismatch), for the canister's error message: the verifier accepts nothing more until `reset`. Verification allocates nothing.
 
 Each chunk costs its leaves plus one hash per level of the tree, so this suits a few large chunks better than many small ones.
 

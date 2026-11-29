@@ -23,7 +23,8 @@
 /// A chunk's leaves are added before the check can fail, so nothing is copied
 /// aside and a rejected chunk may leave the tree half-updated. A rejected
 /// chunk, of whatever kind (malformed, too long, not matching the root), makes
-/// the verifier FAILED (`broken`): it accepts nothing more. A
+/// the verifier FAILED (`broken`), with the reason kept (`rejection`): it
+/// accepts nothing more. A
 /// canister that traps on a rejected chunk gets the same by the trap rolling
 /// the call back; one that does not must drop or `reset` the verifier.
 ///
@@ -73,9 +74,32 @@ module {
 
   /// The verifier's lifecycle: `#idle` from construction until the first
   /// `reset`, then `#running` until a chunk with an empty proof is accepted
-  /// (`#done`) or any chunk is rejected (`#failed`). `reset` returns it to
-  /// `#running` from any state.
-  public type State = { #idle; #running; #done; #failed };
+  /// (`#done`) or any chunk is rejected (`#failed`, which carries why).
+  /// `reset` returns it to `#running` from any state.
+  public type State = { #idle; #running; #done; #failed : Reject };
+
+  /// Why a chunk was rejected, kept in `#failed` and read with `rejection`,
+  /// in the order the checks run:
+  ///
+  ///   - `#emptyChunk`: the chunk brings no leaves.
+  ///   - `#tooLongProof`: more proof entries than the tree has levels.
+  ///   - `#malformedLeaf`, `#malformedProof`: an entry is not 32 bytes.
+  ///   - `#tooManyLeaves`: the chunk overflows the tree's leaves.
+  ///   - `#equalSiblings`: two equal siblings would combine (`checked`;
+  ///     see `Bitcoin`), in adding or in closing.
+  ///   - `#rootMismatch`: the closed tree does not hash to the root.
+  ///
+  /// The first five are refused up front and leave the tree untouched; the
+  /// last two are found after the leaves are added.
+  public type Reject = {
+    #emptyChunk;
+    #tooLongProof;
+    #malformedLeaf;
+    #malformedProof;
+    #tooManyLeaves;
+    #equalSiblings;
+    #rootMismatch;
+  };
 
   /// A verifier owning `tree`: the tree is handed over at construction and
   /// the caller must not use it afterwards. It is emptied (its count set to
@@ -132,9 +156,19 @@ module {
     true;
   };
 
-  /// Whether the verifier has failed: a chunk was rejected after its leaves
-  /// were added. It accepts nothing more.
-  public func broken(self : Verifier) : Bool = self.state == #failed;
+  /// Whether the verifier has failed: a chunk was rejected. It accepts
+  /// nothing more until `reset`.
+  public func broken(self : Verifier) : Bool = switch (self.state) {
+    case (#failed _) true;
+    case _ false;
+  };
+
+  /// Why the last chunk was rejected, or `null` while the verifier has not
+  /// failed. For the caller's error message; `reset` clears it.
+  public func rejection(self : Verifier) : ?Reject = switch (self.state) {
+    case (#failed r) ?r;
+    case _ null;
+  };
 
   /// Advance the verifier by the next chunk of leaves (32 bytes each), with
   /// the proof `next` for the leaves after the chunk: the chunk is checked
@@ -142,9 +176,9 @@ module {
   /// verifier fails (`false`). An empty `next` claims that the chunk is the
   /// last one. Allocation-free.
   ///
-  /// `false` on a running verifier means it has failed, whatever was wrong
-  /// with the chunk; on a verifier that is not running (idle, done or
-  /// failed) nothing changes and the call returns `false`.
+  /// `false` on a running verifier means it has failed, with the reason in
+  /// `rejection`; on a verifier that is not running (idle, done or failed)
+  /// nothing changes and the call returns `false`.
   public func advance(self : Verifier, leaves : [Blob], next : [Blob]) : Bool {
     if (self.state != #running) return false;
     let tree = self.tree;
@@ -157,22 +191,36 @@ module {
     let atDepth : Nat64 = 1 << maxDepth.toNat64();
     let capacity = tree.capacity();
     let maxLeaves = if (capacity < atDepth) capacity else atDepth;
-    if (
-      leaves.size() == 0 or next.size() > maxDepth or not wellFormed(leaves) or not wellFormed(next) or leaves.size().toNat64() > maxLeaves - tree.count
-    ) {
-      self.state := #failed;
-      return false;
-    };
-    // 1. Add the chunk, in pairs. 2. and 3. Close the tree with the proof
-    // and compare with the root.
-    if (
-      tree.addAll(leaves, 0, leaves.size(), self.checked) and tree.close(next, self.checked) and tree.spare().equalsBlob32(self.root)
-    ) {
-      // 4. Keep the grown tree.
-      if (next.size() == 0) self.state := #done;
-      return true;
-    };
-    self.state := #failed;
+    if (leaves.size() == 0) return fail(self, failedEmptyChunk);
+    if (next.size() > maxDepth) return fail(self, failedTooLongProof);
+    if (not wellFormed(leaves)) return fail(self, failedMalformedLeaf);
+    if (not wellFormed(next)) return fail(self, failedMalformedProof);
+    if (leaves.size().toNat64() > maxLeaves - tree.count) return fail(self, failedTooManyLeaves);
+    // 1. Add the chunk, in pairs. 2. Close the tree with the proof. Each
+    // fails only on two equal siblings, and only with `checked`: `close`'s
+    // own depth guard cannot trigger for a proof bounded by maxDepth.
+    if (not tree.addAll(leaves, 0, leaves.size(), self.checked)) return fail(self, failedEqualSiblings);
+    if (not tree.close(next, self.checked)) return fail(self, failedEqualSiblings);
+    // 3. Compare the result with the root.
+    if (not tree.spare().equalsBlob32(self.root)) return fail(self, failedRootMismatch);
+    // 4. Keep the grown tree.
+    if (next.size() == 0) self.state := #done;
+    true;
+  };
+
+  // The failed states, allocated once: `#failed` carries its reason, so a
+  // fresh one would be a small heap value, and a rejection must allocate
+  // nothing. `fail` assigns one of these.
+  let failedEmptyChunk : State = #failed(#emptyChunk);
+  let failedTooLongProof : State = #failed(#tooLongProof);
+  let failedMalformedLeaf : State = #failed(#malformedLeaf);
+  let failedMalformedProof : State = #failed(#malformedProof);
+  let failedTooManyLeaves : State = #failed(#tooManyLeaves);
+  let failedEqualSiblings : State = #failed(#equalSiblings);
+  let failedRootMismatch : State = #failed(#rootMismatch);
+
+  func fail(self : Verifier, failed : State) : Bool {
+    self.state := failed;
     false;
   };
 };
