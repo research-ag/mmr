@@ -95,20 +95,9 @@ module {
   /// A chunk verifier for the block with Merkle root `root` and at most
   /// 2^maxDepth transactions, with the check for equal siblings: proofs must
   /// be minimal, the last chunk is recognised by its empty proof, and mutated
-  /// lists are rejected. See `Chunks`.
-  public func verifier(root : Blob, maxDepth : Nat) : Chunks.Verifier = Chunks.onTree(root, withDepth(maxDepth), true);
-
-  /// The same verifier on a tree that the caller owns: the tree is emptied,
-  /// nothing is allocated but the verifier's record, and a rejected chunk
-  /// fails the verifier (see `Chunks.onTree`). For a canister that traps on
-  /// a rejected chunk and keeps one tree for all its blocks. A tree made by
-  /// `withDepth(d)` verifies up to 2^d transactions; make it with
-  /// `withDepth`, as one made by `new` takes fewer than its capacity. Traps
-  /// if the tree does not have Bitcoin's rules (`isBitcoin`).
-  public func verifierOn(root : Blob, tree : Peaks.Tree) : Chunks.Verifier {
-    assert isBitcoin(tree);
-    Chunks.onTree(root, tree, true);
-  };
+  /// lists are rejected. See `Chunks`; `reset` reuses it for the next
+  /// block.
+  public func verifier(root : Blob, maxDepth : Nat) : Chunks.Verifier = Chunks.new(root, withDepth(maxDepth), true);
 
   /// The whole tree over `txids`, for `MerkleTree.rightPeaks` (the proofs of
   /// the chunk verifier) and `MerkleTree.branch` (Merkle branches).

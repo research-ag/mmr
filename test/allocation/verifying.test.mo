@@ -94,34 +94,28 @@ do {
   };
 };
 
-// The verifier itself, and one on a caller's tree.
+// The verifier itself.
 //
-// On a caller's tree a verifier is one small record, whatever the depth.
-// The presets' form is the same record. One that makes its own tree costs
-// the tree as well.
+// A verifier is its tree plus one small record, whatever the depth, and
+// the presets' form is the same. The zero-padded fill is a small record
+// over the constant table.
 do {
   let full = Bitcoin.merkleTree(ls);
   let root = full.root();
-  let tree = Peaks.withDepth(depth, true, #copy);
-  let record = alloc(func() { ignore Chunks.onTree(root, tree, true) });
-  assert record > 0 and record <= 128; // four fields, two of them mutable
-  let deep = Peaks.withDepth(40, true, #copy);
-  check("Chunks.onTree, depth 40", alloc(func() { ignore Chunks.onTree(root, deep, true) }), record);
-
-  // the zero-padded form reuses the table of its tree
-  check("Bitcoin.verifierOn", alloc(func() { ignore Bitcoin.verifierOn(root, tree) }), record);
-  let single = Peaks.withDepth(depth, false, #skip);
-  check("Bagged.verifierOn", alloc(func() { ignore Bagged.verifierOn(root, single) }), record);
-  let padded = ZeroPadded.new(depth);
-  check("ZeroPadded.verifierOn", alloc(func() { ignore ZeroPadded.verifierOn(root, padded) }), record);
-
-  // `verifier` makes the tree as well
   let pool = alloc(func() { ignore Peaks.withDepth(depth, true, #copy) });
+  let record = (alloc(func() { ignore Chunks.new(root, Peaks.withDepth(depth, true, #copy), true) }) - pool) : Nat;
+  assert record > 0 and record <= 128; // four fields, two of them mutable
+  let deepPool = alloc(func() { ignore Peaks.withDepth(40, true, #copy) });
+  check("Chunks.new, depth 40", alloc(func() { ignore Chunks.new(root, Peaks.withDepth(40, true, #copy), true) }), deepPool + record);
   check("Bitcoin.verifier", alloc(func() { ignore Bitcoin.verifier(root, depth) }), pool + record);
-  check("Bagged.verifier", alloc(func() { ignore Bagged.verifier(root, depth) }), pool + record);
+  let singlePool = alloc(func() { ignore Peaks.withDepth(depth, false, #skip) });
+  check("Bagged.verifier", alloc(func() { ignore Bagged.verifier(root, depth) }), singlePool + record);
+  let fillRecord = alloc(func() { ignore ZeroPadded.fillOf(depth) });
+  assert fillRecord > 0 and fillRecord <= 96; // the small record; the table is shared, not built
+  check("ZeroPadded.verifier", alloc(func() { ignore ZeroPadded.verifier(root, depth) }), singlePool + record + fillRecord);
 
   // Chunks at odd and even offsets are accepted with nothing allocated.
-  let v = Chunks.onTree(root, tree, true);
+  let v = Chunks.new(root, Peaks.withDepth(depth, true, #copy), true);
   var m = 0;
   for (m2 in ([1, 2, 300, 617] : [Nat]).values()) {
     let chunk = Array.tabulate<Blob>(m2 - m, func(i) = ls[m + i]);

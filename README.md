@@ -136,17 +136,17 @@ A rejected chunk fails the verifier (`broken()` is then `true`): it accepts noth
 
 Each chunk costs its leaves plus one hash per level of the tree, so this suits a few large chunks better than many small ones.
 
-A canister that traps on a rejected chunk can keep a single tree for all its uploads. Make it with `withDepth`: a tree of depth d verifies up to 2^d leaves, while one from `new(n)` verifies only the largest power of two up to n.
+One verifier can serve all uploads: `reset` empties its tree and runs it again for a new root, allocating nothing.
 
 ```motoko
-let tree = Bitcoin.withDepth(14); // once: at most 2^14 transactions
+let verifier = Bitcoin.verifier(root, 14); // once: at most 2^14 transactions
 
-// per upload: a verifier on that tree
-let verifier = Bitcoin.verifierOn(root, tree);
-if (not verifier.advance(chunk, proof)) { /* trap */ };
+// per upload
+verifier.reset(root);
+if (not verifier.advance(chunk, proof)) { /* reject the call */ };
 ```
 
-`Bagged` and `ZeroPadded` have a `verifierOn` as well, which traps on a tree of another format; `Chunks.onTree` is the general form, for a tree of any format.
+`Chunks.new` is the general form, taking a tree of any format that becomes the verifier's own.
 
 ## The core
 

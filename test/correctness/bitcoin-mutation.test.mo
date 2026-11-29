@@ -13,10 +13,10 @@ import Array "mo:core/Array";
 import Fixtures "../support/Fixtures";
 import Reference "../support/Reference";
 
-let { leaves; slice } = Fixtures;
+let { leaf; leaves; slice } = Fixtures;
 
-// A caller's tree for the verifiers below.
-let bare = Peaks.withDepth(10, true, #copy);
+// A long-lived verifier, `reset` for each list below, beside the fresh ones.
+let reused = Chunks.new(leaf(0), Peaks.withDepth(10, true, #copy), true);
 
 // Mutated lists.
 //
@@ -44,11 +44,12 @@ for (n in ([2, 3, 5, 6, 7, 11, 12, 13, 16, 100] : [Nat]).values()) {
       assert plain.root() == root and not ok;
 
       // The chunk verifier rejects it, in one chunk and split anywhere. An
-      // odd cut makes the second chunk start with a single leaf. Both on
-      // its own tree and on the caller's.
+      // odd cut makes the second chunk start with a single leaf. Both a
+      // fresh verifier and a reused one.
       let full = Bitcoin.merkleTree(mutated);
       for (cut in Nat.range(1, mutated.size() + 1)) {
-        for (v in [Bitcoin.verifier(root, 10), Chunks.onTree(root, bare, true)].values()) {
+        reused.reset(root);
+        for (v in [Bitcoin.verifier(root, 10), reused].values()) {
           if (cut == mutated.size()) {
             assert not v.advance(mutated, []);
           } else {
@@ -67,12 +68,12 @@ do {
   let (a, b, c, d) = (t[0], t[1], t[2], t[3]);
   func h(x : Blob, y : Blob) : Blob = Reference.dsha(x, y);
 
-  // Whether a verifier, on its own tree and on the caller's, rejects the
-  // chunk and is failed by it.
+  // Whether a verifier, fresh and reused, rejects the chunk and is failed
+  // by it.
   func rejects(list : [Blob], chunk : [Blob], proof : [Blob]) : Bool {
     let v = Bitcoin.verifier(Reference.bitcoin(list), 10);
-    let w = Chunks.onTree(Reference.bitcoin(list), bare, true);
-    not v.advance(chunk, proof) and v.broken() and not w.advance(chunk, proof) and w.broken();
+    reused.reset(Reference.bitcoin(list));
+    not v.advance(chunk, proof) and v.broken() and not reused.advance(chunk, proof) and reused.broken();
   };
 
   // in adding: two leaves, and two nodes one level up

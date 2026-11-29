@@ -27,12 +27,10 @@
 /// canister that traps on a rejected chunk gets the same by the trap rolling
 /// the call back; one that does not must drop or `reset` the verifier.
 ///
-/// A verifier works on a tree (`onTree`), which takes its rules from the
-/// tree. The presets' `verifier` makes a tree for it, and their `verifierOn`
-/// takes one of the caller's: one tree, allocated once, can serve one
-/// verifier after another. One verifier can also serve one upload after
-/// another: `reset` empties the tree and runs it again for a new root,
-/// allocating nothing.
+/// A verifier owns a tree (`new`), handed over at construction, and takes
+/// its rules from it. The presets' `verifier` makes a tree with their rules
+/// for it. One verifier can serve one upload after another: `reset` empties
+/// the tree and runs it again for a new root, allocating nothing.
 ///
 /// === Cost ===
 ///
@@ -73,23 +71,23 @@ module {
   /// is accepted (`#done`) or any chunk is rejected (`#failed`).
   public type State = { #running; #done; #failed };
 
-  /// A verifier for the tree with root `root` (32 bytes), on `tree`. The tree
-  /// is emptied (its count set to 0; what its hashers hold does not matter),
-  /// and its rules, `double` and `fill`, are the verifier's. With `checked`,
-  /// a chunk that would combine two equal siblings is rejected.
+  /// A verifier for the tree with root `root` (32 bytes), owning `tree`:
+  /// the tree is handed over at construction and the caller must not use it
+  /// afterwards. It is emptied (its count set to 0; what its hashers hold
+  /// does not matter), and its rules, `double` and `fill`, are the
+  /// verifier's. With `checked`, a chunk that would combine two equal
+  /// siblings is rejected.
   ///
   /// A tree of d + 2 hashers verifies up to 2^d leaves, with proofs of up to
   /// d peaks, and a zero-padded one no more than its places. That is 2^d for
   /// a tree made by `withDepth(d, ...)`, but for one made by
   /// `Peaks.new(maxLeaves, ...)` only the largest power of two up to
   /// `maxLeaves`, which is less than `maxLeaves` unless that is a power of
-  /// two: make the tree with `withDepth` for a verifier. Only one verifier
-  /// may use a tree at a time, and the caller must not touch it meanwhile.
+  /// two: make the tree with `withDepth` for a verifier.
   ///
   /// The presets have a `verifier` function that makes a tree with their
-  /// rules for it, and a `verifierOn` function for a tree of the caller's.
-  /// A rejected chunk makes the verifier `#failed`.
-  public func onTree(root : Blob, tree : Peaks.Tree, checked : Bool) : Verifier {
+  /// rules for it. A rejected chunk makes the verifier `#failed`.
+  public func new(root : Blob, tree : Peaks.Tree, checked : Bool) : Verifier {
     assert root.size() == 32;
     tree.count := 0;
     {
@@ -145,7 +143,7 @@ module {
   public func advance(self : Verifier, leaves : [Blob], next : [Blob]) : Bool {
     if (self.state != #running) return false;
     let tree = self.tree;
-    // The verifier takes trees of up to 2^maxDepth leaves (see `onTree`),
+    // The verifier takes trees of up to 2^maxDepth leaves (see `new`),
     // whose proofs have at most one peak per level. A longer proof is not
     // walked.
     let maxDepth = tree.hasher.size() - 2 : Nat;

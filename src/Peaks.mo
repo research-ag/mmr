@@ -86,7 +86,7 @@ module {
   /// An empty tree with room for at least `maxLeaves` leaves. Allocates
   /// `floor(log2 maxLeaves) + 2` hashers: one slot per bit of the count, and
   /// the spare. For a chunk verifier, make the tree with `withDepth`: on a
-  /// tree from `new` it takes fewer leaves (see `Chunks.onTree`).
+  /// tree from `new` it takes fewer leaves (see `Chunks.new`).
   public func new(maxLeaves : Nat, double : Bool, fill : Fill) : Tree {
     assert maxLeaves >= 1;
     // floor(log2 maxLeaves), from the leading zeros. Not by doubling a `Nat`:

@@ -1,11 +1,12 @@
 // @testmode wasi
-// The chunk verifier on a caller's tree: one tree per format serves every
-// verifier, one after another, whatever the one before left in it.
+// The chunk verifier reused with `reset`: one verifier per format serves
+// every upload, one after another, whatever the upload before left in it.
 //
 // Honest chunks are accepted. A chunk that is refused before anything is
 // added (empty, malformed, too long a proof, too many leaves) fails the
 // verifier but leaves the tree untouched. One that fails after adding fails
-// it for good.
+// it for good. `reset` recovers the verifier from every ending: running,
+// done and failed.
 import Peaks "../../src/Peaks";
 import Bitcoin "../../src/Bitcoin";
 import Bagged "../../src/Bagged";
@@ -21,10 +22,10 @@ import Reference "../support/Reference";
 let { leaf; leaves; slice; flipFirst } = Fixtures;
 
 let depth = 9;
-// The trees of the caller, one per format, each with its format's rules.
+// The trees of the formats, each with its format's rules; handed to the
+// verifiers below, which own them from then on.
 let trees = [Bitcoin.withDepth(depth), Bagged.withDepth(depth), ZeroPadded.new(depth)];
-// Each preset recognises its own trees, which is what its `verifierOn`
-// checks.
+// Each preset recognises its own trees.
 assert Bitcoin.isBitcoin(trees[0]) and not Bitcoin.isBitcoin(trees[1]) and not Bitcoin.isBitcoin(trees[2]);
 assert Bagged.isBagged(trees[1]) and not Bagged.isBagged(trees[0]) and not Bagged.isBagged(trees[2]);
 assert ZeroPadded.depthOf(trees[2]) == ?depth and ZeroPadded.depthOf(trees[0]) == null and ZeroPadded.depthOf(trees[1]) == null;
@@ -43,14 +44,16 @@ assert Peaks.withDepth(10, false, ZeroPadded.fillOf(5)).capacity() == 32;
 assert Peaks.withDepth(3, false, ZeroPadded.fillOf(5)).capacity() == 15;
 
 // A zero-padded tree whose slots reach deeper than its padding: a chunk
-// beyond its places is rejected, not trapped on.
+// beyond its places is rejected, not trapped on, and `reset` recovers the
+// verifier.
 do {
   let wide = Peaks.withDepth(10, false, ZeroPadded.fillOf(5));
   let ls = leaves(33);
-  let v = ZeroPadded.verifierOn(Reference.padded(slice(ls, 0, 32), 5), wide);
-  assert not v.advance(ls, []) and v.broken() and wide.count == 0;
-  let w = ZeroPadded.verifierOn(Reference.padded(slice(ls, 0, 32), 5), wide);
-  assert w.advance(slice(ls, 0, 32), []) and w.complete();
+  let root = Reference.padded(slice(ls, 0, 32), 5);
+  let v = Chunks.new(root, wide, false);
+  assert not v.advance(ls, []) and v.broken() and v.count() == 0;
+  v.reset(root);
+  assert v.advance(slice(ls, 0, 32), []) and v.complete();
 };
 
 // The verifier's limit is 2^d for a tree of d + 2 hashers. A tree from
@@ -59,22 +62,27 @@ do {
   let ls = leaves(5);
   let t = Bitcoin.new(5);
   assert t.capacity() == 7;
-  assert not Bitcoin.verifierOn(Reference.bitcoin(ls), t).advance(ls, []);
+  let v = Chunks.new(Reference.bitcoin(ls), t, true);
+  assert not v.advance(ls, []);
   let four = slice(ls, 0, 4);
-  assert Bitcoin.verifierOn(Reference.bitcoin(four), t).advance(four, []);
+  v.reset(Reference.bitcoin(four));
+  assert v.advance(four, []);
 };
 
 let sizes : [Nat] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17, 23, 31, 32, 33, 64, 100, 257];
 
-// `Chunks.onTree` directly, with the check for equal siblings in Bitcoin.
+// `Chunks.new` directly, with the check for equal siblings in Bitcoin: one
+// verifier per format, created once with a placeholder root and `reset` for
+// every use below.
+let verifiers = [Chunks.new(leaf(0), trees[0], true), Chunks.new(leaf(0), trees[1], false), Chunks.new(leaf(0), trees[2], false)];
 for (n in sizes.values()) {
   let ls = leaves(n);
-  let kinds : [(Peaks.Tree, Bool, MerkleTree.MerkleTree, Blob)] = [
-    (trees[0], true, Bitcoin.merkleTree(ls), Reference.bitcoin(ls)),
-    (trees[1], false, Bagged.merkleTree(ls), Reference.bagged(ls)),
-    (trees[2], false, ZeroPadded.merkleTree(ls, depth), Reference.padded(ls, depth)),
+  let kinds : [(Chunks.Verifier, MerkleTree.MerkleTree, Blob)] = [
+    (verifiers[0], Bitcoin.merkleTree(ls), Reference.bitcoin(ls)),
+    (verifiers[1], Bagged.merkleTree(ls), Reference.bagged(ls)),
+    (verifiers[2], ZeroPadded.merkleTree(ls, depth), Reference.padded(ls, depth)),
   ];
-  for ((tree, checked, full, root) in kinds.values()) {
+  for ((v, full, root) in kinds.values()) {
     // Refused up front: nothing is added and the count stays 0, but the
     // verifier fails.
     do {
@@ -87,15 +95,15 @@ for (n in sizes.values()) {
         (Array.tabulate<Blob>(2 ** depth + 1, func(i) = leaf(i)), []),
       ];
       for ((c, pr) in bads.values()) {
-        let w = Chunks.onTree(root, tree, checked);
-        assert not w.advance(c, pr) and w.broken() and w.count() == 0;
+        v.reset(root);
+        assert not v.advance(c, pr) and v.broken() and v.count() == 0;
       };
     };
 
-    // Honest chunks of every length pattern, one verifier after another on
-    // the same tree.
+    // Honest chunks of every length pattern, one upload after another on
+    // the same verifier.
     for (step in ([1, 2, 3, 5, 8, 1000] : [Nat]).values()) {
-      let v = Chunks.onTree(root, tree, checked);
+      v.reset(root);
       assert v.count() == 0 and not v.broken();
       for (m2 in Fixtures.chunkEnds(n, step).values()) {
         let m = v.count().toNat();
@@ -110,7 +118,7 @@ for (n in sizes.values()) {
     var cut = 0;
     while (cut < n) {
       let cut2 = if (cut + 5 >= n) n else cut + 5;
-      let v = Chunks.onTree(root, tree, checked);
+      v.reset(root);
       if (cut > 0) assert v.advance(slice(ls, 0, cut), full.rightPeaks(cut));
       let chunk = slice(ls, cut, cut2);
       let p = full.rightPeaks(cut2);
@@ -122,7 +130,7 @@ for (n in sizes.values()) {
 
     // A wrong peak fails it too.
     if (n > 1) {
-      let v = Chunks.onTree(root, tree, checked);
+      v.reset(root);
       let p = full.rightPeaks(1);
       assert not v.advance([ls[0]], flipFirst(p));
       assert v.broken();
@@ -130,19 +138,18 @@ for (n in sizes.values()) {
   };
 };
 
-// The presets' own form.
-//
-// Their rules on the caller's tree, which serves one verifier after another.
-let zTree = trees[2];
+// The presets' own form, reused the same way.
+let presets = [Bitcoin.verifier(leaf(0), depth), Bagged.verifier(leaf(0), depth), ZeroPadded.verifier(leaf(0), depth)];
 for (n in ([1, 2, 7, 23, 100] : [Nat]).values()) {
   let ls = leaves(n);
   let cut = (n + 1) / 2;
-  let runs : [(Chunks.Verifier, MerkleTree.MerkleTree)] = [
-    (Bitcoin.verifierOn(Reference.bitcoin(ls), trees[0]), Bitcoin.merkleTree(ls)),
-    (Bagged.verifierOn(Reference.bagged(ls), trees[1]), Bagged.merkleTree(ls)),
-    (ZeroPadded.verifierOn(Reference.padded(ls, depth), zTree), ZeroPadded.merkleTree(ls, depth)),
+  let runs : [(Chunks.Verifier, MerkleTree.MerkleTree, Blob)] = [
+    (presets[0], Bitcoin.merkleTree(ls), Reference.bitcoin(ls)),
+    (presets[1], Bagged.merkleTree(ls), Reference.bagged(ls)),
+    (presets[2], ZeroPadded.merkleTree(ls, depth), Reference.padded(ls, depth)),
   ];
-  for ((v, full) in runs.values()) {
+  for ((v, full, root) in runs.values()) {
+    v.reset(root);
     assert v.count() == 0 and not v.complete();
     assert v.advance(slice(ls, 0, cut), full.rightPeaks(cut));
     if (cut < n) assert v.advance(slice(ls, cut, n), []);
@@ -154,12 +161,13 @@ for (n in ([1, 2, 7, 23, 100] : [Nat]).values()) {
   // As `new` does, these check for equal siblings in Bitcoin only.
   if (n >= 2) {
     let twice = Array.tabulate<Blob>(n, func(i) = if (i == 1) ls[0] else ls[i]);
-    assert not Bitcoin.verifierOn(Reference.bitcoin(twice), trees[0]).advance(twice, []);
-    assert Bagged.verifierOn(Reference.bagged(twice), trees[1]).advance(twice, []);
-    assert ZeroPadded.verifierOn(Reference.padded(twice, depth), zTree).advance(twice, []);
+    presets[0].reset(Reference.bitcoin(twice));
+    assert not presets[0].advance(twice, []);
+    presets[1].reset(Reference.bagged(twice));
+    assert presets[1].advance(twice, []);
+    presets[2].reset(Reference.padded(twice, depth));
+    assert presets[2].advance(twice, []);
   };
-  // the tree of a zero-padded verifier is still the caller's tree
-  assert zTree.count == n.toNat64();
 };
 
 // The proof length limit.

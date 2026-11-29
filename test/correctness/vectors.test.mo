@@ -38,15 +38,19 @@ do {
 // The zero hashes of SSZ, and the empty deposit tree.
 //
 // Zero hash k is the root of a tree of depth k that holds no leaf: the 32
-// zero bytes for k = 0, and zero hash k - 1 combined with itself above. All
-// of them, up to depth 32 as in the Ethereum deposit contract, are compared
-// with the reference, and so are the roots of the empty deposit tree.
+// zero bytes for k = 0, and zero hash k - 1 combined with itself above.
+// Every entry of the hard-coded table `ZeroPadded.zeroHashes` is derived
+// from the reference, the computed `Peaks.zeros` is compared up to depth 32
+// as in the Ethereum deposit contract, and so are the roots of the empty
+// deposit tree.
 do {
   let z = Peaks.zeros(32, false);
   assert z.size() == 33;
+  assert ZeroPadded.zeroHashes.size() == 63;
   var expected = Reference.padded([], 0);
-  for (k in Nat.range(0, 33)) {
-    assert z[k] == expected;
+  for (k in Nat.range(0, 63)) {
+    if (k < 33) assert z[k] == expected;
+    assert ZeroPadded.zeroHashes[k] == expected;
     expected := Reference.sha(expected, expected);
   };
   let deposits = ZeroPadded.new(32);

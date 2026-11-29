@@ -87,18 +87,7 @@ module {
   /// A chunk verifier for the tree with root `root` and at most 2^maxDepth
   /// leaves. The last chunk is recognised by its empty proof. See `Chunks`,
   /// and the note above: the root does not say how many leaves there are.
-  public func verifier(root : Blob, maxDepth : Nat) : Chunks.Verifier = Chunks.onTree(root, withDepth(maxDepth), false);
-
-  /// The same verifier on a tree that the caller owns: the tree is emptied,
-  /// nothing is allocated but the verifier's record, and a rejected chunk
-  /// fails the verifier (see `Chunks.onTree`). A tree made by `withDepth(d)`
-  /// verifies up to 2^d leaves; make it with `withDepth`, as one made by
-  /// `new` takes fewer than its capacity. Traps if the tree does not have
-  /// the bagged rules (`isBagged`).
-  public func verifierOn(root : Blob, tree : Peaks.Tree) : Chunks.Verifier {
-    assert isBagged(tree);
-    Chunks.onTree(root, tree, false);
-  };
+  public func verifier(root : Blob, maxDepth : Nat) : Chunks.Verifier = Chunks.new(root, withDepth(maxDepth), false);
 
   /// The whole tree over `leaves`, for `MerkleTree.rightPeaks` (the proofs of
   /// the chunk verifier) and `MerkleTree.branch` (inclusion proofs).

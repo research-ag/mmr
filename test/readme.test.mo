@@ -72,13 +72,13 @@ do {
   };
 };
 
-// On one tree for all uploads
+// One verifier for all uploads, with `reset`
 do {
   let root = Bitcoin.merkleRoot(txids);
   let full = Bitcoin.merkleTree(txids);
-  let tree = Bitcoin.withDepth(14);
+  let verifier = Bitcoin.verifier(root, 14);
   for (upload in Nat.range(0, 2)) {
-    let verifier = Bitcoin.verifierOn(root, tree);
+    verifier.reset(root);
     for ((from, to) in ([(0, 3), (3, 11)] : [(Nat, Nat)]).values()) {
       let chunk = Array.tabulate<Blob>(to - from, func(i) = txids[from + i]);
       let proof = full.rightPeaks(to);
