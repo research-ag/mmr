@@ -8,8 +8,7 @@ import Text "mo:core/Text";
 import Sha256 "mo:sha2/Sha256";
 
 module {
-  // The i-th leaf: SHA256("leaf<i>"). The test vectors of an independent
-  // implementation are computed over these same leaves.
+  // The i-th leaf: SHA256("leaf<i>").
   public func leaf(i : Nat) : Blob = Sha256.fromBlob(("leaf" # i.toText()).encodeUtf8());
 
   // The first n leaves: leaf(0), leaf(1), ..., leaf(n - 1).
