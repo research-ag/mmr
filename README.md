@@ -213,6 +213,18 @@ mops format
 
 The tests compare every tree with a straightforward reference written with the plain `Sha256` digest, over generated leaves and for the zero hashes of SSZ. `test/readme.test.mo` runs the examples of this README. The tests in `test/allocation/` check the allocation claims, and those in `test/traps/` run in a replica, to check that a call traps.
 
+The tests in `test/external/` do not rely on that reference, or on `sha2`'s idea of a correct hash: they check each preset against values published elsewhere.
+
+- Bitcoin: real blocks of 1 to 15 and of 383 transactions, with the Merkle root from each block's header and the Merkle proofs of an Esplora server; the large block is also verified in chunks.
+- Zero-padded: real Ethereum beacon blocks; the proofs of 16 deposits against the deposit contract's root (depth 32, with the length), and the roots of an execution payload's withdrawals (depth 4) and of its 108 transactions (depth 20 over trees of depth 25).
+- Bagged: the published test values of AWS Glacier's tree hash, copied from the tests of botocore and the AWS SDK for Go.
+
+The vectors are in `test/support/vectors/`, written by `scripts/vectors/generate.py`, which fetches them (the AWS values are copied into it), checks them with Python's `hashlib`, and needs nothing beyond the standard library:
+
+```bash
+python3 scripts/vectors/generate.py --cache .tmp/vectors
+```
+
 ## License
 
 Apache-2.0
