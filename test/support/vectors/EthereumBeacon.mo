@@ -9,21 +9,30 @@
 //
 // Payload: the transactions and withdrawals of the execution payload at slot
 // 7000038, and their roots from the execution payload header of the
-// blinded block. Transactions are hex, as the API gives them.
+// blinded block. Transactions are hex text, which is two thirds the size of
+// Blob literals.
 
 module {
-  public let depositSlot = 6554640;
-  public let depositRoot : Blob = "\f7\9a\18\bd\0d\9f\0d\27\51\f5\13\25\e0\21\d4\7e\6f\60\e2\7e\69\02\50\fc\66\73\49\fd\f8\84\2a\90";
-  public let depositCount = 752389;
-
-  public let deposits : [{
+  public type Deposit = {
     index : Nat;
     pubkey : Blob;
     withdrawalCredentials : Blob;
     amount : Nat;
     signature : Blob;
     proof : [Blob];
-  }] = [
+  };
+
+  public type Withdrawal = {
+    index : Nat;
+    validatorIndex : Nat;
+    address : Blob;
+    amount : Nat;
+  };
+
+  public let depositRoot : Blob = "\f7\9a\18\bd\0d\9f\0d\27\51\f5\13\25\e0\21\d4\7e\6f\60\e2\7e\69\02\50\fc\66\73\49\fd\f8\84\2a\90";
+  public let depositCount = 752389;
+
+  public let deposits : [Deposit] = [
     {
       index = 752122;
       pubkey = "\ae\e9\be\aa\ae\b8\b0\74\31\6e\28\96\f3\41\8b\32\52\6f\b8\b8\19\25\21\34\ae\ef\34\0f\73\c2\8f\ac\9e\79\3f\d0\7a\89\a5\83\68\6c\19\c0\34\a3\03\cb";
@@ -698,16 +707,10 @@ module {
     },
   ];
 
-  public let payloadSlot = 7000038;
   public let transactionsRoot : Blob = "\96\a7\f5\26\8d\e3\f0\e9\8f\44\d5\6b\6c\0f\7c\15\44\18\a5\f5\12\b9\20\78\e7\f3\c7\4d\7e\0b\13\ac";
   public let withdrawalsRoot : Blob = "\78\fd\74\b3\64\61\77\a6\b8\1b\4b\d7\dc\6f\40\fc\39\db\79\38\91\90\6b\e4\23\34\d0\cd\2d\ab\a1\46";
 
-  public let withdrawals : [{
-    index : Nat;
-    validatorIndex : Nat;
-    address : Blob;
-    amount : Nat;
-  }] = [
+  public let withdrawals : [Withdrawal] = [
     {
       index = 12472648;
       validatorIndex = 463123;

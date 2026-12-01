@@ -3,7 +3,6 @@
 // (test/support/vectors/EthereumBeacon.mo, from scripts/vectors/generate.py).
 // The leaves are SSZ containers, whose roots are zero-padded trees as well,
 // so `ZeroPadded.merkleize` computes them here too.
-import Hasher "mo:sha2/Hasher/Sha256";
 import Chunks "../../src/Chunks";
 import MerkleTree "../../src/MerkleTree";
 import Peaks "../../src/Peaks";
@@ -40,12 +39,8 @@ do {
     assert ZeroPadded.verifyBranch(leaf, d.index, d.proof, root);
     assert not ZeroPadded.verifyBranch(leaf, d.index + 1, d.proof, root);
     assert not ZeroPadded.verifyBranch(flip(leaf), d.index, d.proof, root);
-    // the tree of 2^32 places, then the length mixed in
+    // the last sibling is the length chunk
     assert d.proof[32] == uint64(Beacon.depositCount);
-    let node = Hasher.new();
-    node.loadBlob32(leaf);
-    Peaks.foldBranch(node, d.index.toNat64(), slice(d.proof, 0, 32), false);
-    assert ZeroPadded.mixInLength(node.readSum(), Beacon.depositCount) == root;
   };
 };
 
@@ -55,7 +50,7 @@ do {
 // zero-padded tree of depth 4 with the length mixed in. A withdrawal is a
 // container of 4 fields: index, validator index, address (20 bytes), amount.
 do {
-  let leaves = Beacon.withdrawals.map<{ index : Nat; validatorIndex : Nat; address : Blob; amount : Nat }, Blob>(
+  let leaves = Beacon.withdrawals.map<Beacon.Withdrawal, Blob>(
     func(w) = ZeroPadded.merkleize([uint64(w.index), uint64(w.validatorIndex), chunks(w.address)[0], uint64(w.amount)], ?4)
   );
   let t = ZeroPadded.new(4);

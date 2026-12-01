@@ -217,9 +217,9 @@ The tests in `test/external/` do not rely on that reference, or on `sha2`'s idea
 
 - Bitcoin: real blocks of 1 to 15 and of 383 transactions, with the Merkle root from each block's header and the Merkle proofs of an Esplora server; the large block is also verified in chunks.
 - Zero-padded: real Ethereum beacon blocks; the proofs of 16 deposits against the deposit contract's root (depth 32, with the length), and the roots of an execution payload's withdrawals (depth 4) and of its 108 transactions (depth 20 over trees of depth 25).
-- Bagged: the published test values of AWS Glacier's tree hash, from botocore and the AWS SDK for Go.
+- Bagged: the published test values of AWS Glacier's tree hash, copied from the tests of botocore and the AWS SDK for Go.
 
-The vectors are in `test/support/vectors/`, written by `scripts/vectors/generate.py`, which fetches them, checks them with Python's `hashlib`, and needs nothing beyond the standard library:
+The vectors are in `test/support/vectors/`, written by `scripts/vectors/generate.py`, which fetches them (the AWS values are copied into it), checks them with Python's `hashlib`, and needs nothing beyond the standard library:
 
 ```bash
 python3 scripts/vectors/generate.py --cache .tmp/vectors

@@ -6,6 +6,7 @@ import Bitcoin "../../src/Bitcoin";
 import Chunks "../../src/Chunks";
 import MerkleTree "../../src/MerkleTree";
 import Peaks "../../src/Peaks";
+import Nat64 "mo:core/Nat64";
 import Fixtures "../support/Fixtures";
 import Blocks "../support/vectors/BitcoinBlocks";
 
@@ -40,14 +41,14 @@ for (b in Blocks.blocks.values()) {
 
 // Chunked verification.
 //
-// The block of 383 transactions, uploaded in chunks with the proofs of
+// The last and largest block (383 transactions), uploaded in chunks with the proofs of
 // `MerkleTree.rightPeaks`, is accepted against the root of its header, by a
 // verifier that is reset for it after a failed upload against a wrong root.
 do {
-  let ends = Blocks.chunked.ends;
-  var block = Blocks.blocks[0];
-  for (b in Blocks.blocks.values()) if (b.height == Blocks.chunked.height) block := b;
+  let block = Blocks.blocks[Blocks.blocks.size() - 1];
   let txids = block.txids;
+  let n = txids.size();
+  let ends = [1, 2, 100, 255, 256, 257, n - 1 : Nat, n];
   let full = Bitcoin.merkleTree(txids);
 
   let v = Bitcoin.verifier(9);
@@ -62,5 +63,5 @@ do {
     assert v.advance(slice(txids, from, e), full.rightPeaks(e));
     from := e;
   };
-  assert v.complete() and v.count() == 383;
+  assert v.complete() and v.count().toNat() == n;
 };

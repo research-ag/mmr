@@ -12,31 +12,20 @@ import Aws "../support/vectors/AwsTreeHash";
 
 let mib = Aws.mib;
 
-// The byte at `pos` of data given as runs of one byte value.
-func byteAt(runs : [(Nat8, Nat)], pos : Nat) : Nat8 {
-  var start = 0;
-  for ((b, len) in runs.values()) {
-    if (pos < start + len) return b;
-    start += len;
-  };
-  0;
-};
-
-// The pieces of 1 MiB, the last one shorter; one empty piece for no data.
-func pieces(runs : [(Nat8, Nat)]) : [Blob] {
-  var total = 0;
-  for ((_, len) in runs.values()) total += len;
-  if (total == 0) return [""];
+// `length` copies of `byte` in pieces of 1 MiB, the last one shorter; one
+// empty piece for no data.
+func pieces(byte : Nat8, length : Nat) : [Blob] {
+  if (length == 0) return [""];
   Array.tabulate<Blob>(
-    (total + mib - 1) / mib,
-    func(k) = Array.tabulate<Nat8>(Nat.min(mib, total - k * mib), func(i) = byteAt(runs, k * mib + i)).toBlob(),
+    (length + mib - 1) / mib,
+    func(k) = Array.repeat<Nat8>(byte, Nat.min(mib, length - k * mib)).toBlob(),
   );
 };
 
 // The tree hash, built leaf by leaf from the messages and in one shot from
 // their hashes, and the inclusion proof of every leaf against it.
 for (h in Aws.hashes.values()) {
-  let ps = pieces(h.runs);
+  let ps = pieces(h.byte, h.length);
   let t = Bagged.new(ps.size());
   let digest = Sha256.new();
   for (p in ps.values()) t.addMessage(digest, p);

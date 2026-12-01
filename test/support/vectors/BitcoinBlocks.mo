@@ -8,18 +8,15 @@
 module {
   public type Block = {
     height : Nat;
-    hash : Text; // as explorers show it
     root : Blob;
     txids : [Blob];
     branches : [{ index : Nat; branch : [Blob] }];
   };
 
-  public let chunked : { height : Nat; ends : [Nat] } = { height = 250027; ends = [1, 2, 100, 255, 256, 257, 382, 383] };
-
   public let blocks : [Block] = [
     {
+      // 000000000001231790a360a0df4ee75cd03f4e0dcb54e66a693c64e021319c9b
       height = 100007;
-      hash = "000000000001231790a360a0df4ee75cd03f4e0dcb54e66a693c64e021319c9b";
       root = "\95\51\f8\04\92\d8\80\bd\8d\65\41\1b\a5\4e\6d\1e\f7\48\23\73\f7\2c\85\5b\44\1d\2a\c4\5d\a3\c5\48";
       txids = [
         "\95\51\f8\04\92\d8\80\bd\8d\65\41\1b\a5\4e\6d\1e\f7\48\23\73\f7\2c\85\5b\44\1d\2a\c4\5d\a3\c5\48",
@@ -32,8 +29,8 @@ module {
       ];
     },
     {
+      // 0000000000016780c81d42b7eff86974c36f5ae026e8662a4393a7f39c86bb82
       height = 100013;
-      hash = "0000000000016780c81d42b7eff86974c36f5ae026e8662a4393a7f39c86bb82";
       root = "\3b\6e\3d\04\cb\34\63\19\ab\2d\6b\cc\a2\e3\a6\27\17\6e\ba\fc\09\72\d3\ad\a7\d8\f2\cc\85\e8\7e\12";
       txids = [
         "\04\e8\d0\62\03\93\5c\c4\ee\78\9c\39\85\f6\31\46\68\56\fc\b3\8c\6a\d9\e1\83\3f\fa\1d\65\1d\f1\13",
@@ -55,8 +52,8 @@ module {
       ];
     },
     {
+      // 0000000000010ac94a7f73848a32a33238e34162df6b4118e6e37fa2ae986e72
       height = 100027;
-      hash = "0000000000010ac94a7f73848a32a33238e34162df6b4118e6e37fa2ae986e72";
       root = "\98\d1\dc\c4\ed\dd\63\0f\1a\19\8f\07\51\89\40\6a\42\99\0c\42\a8\12\ef\62\5f\0e\5a\63\00\d1\99\70";
       txids = [
         "\35\f7\40\fe\49\8c\35\df\f7\54\03\c3\ab\f9\c3\de\ad\aa\d8\51\30\65\5b\dc\5e\4c\a2\b5\5d\db\02\1a",
@@ -88,8 +85,8 @@ module {
       ];
     },
     {
+      // 000000000003ba27aa200b1cecaad478d2b00432346c3f1f3986da1afd33e506
       height = 100000;
-      hash = "000000000003ba27aa200b1cecaad478d2b00432346c3f1f3986da1afd33e506";
       root = "\66\57\a9\25\2a\ac\d5\c0\b2\94\09\96\ec\ff\95\22\28\c3\06\7c\c3\8d\48\85\ef\b5\a4\ac\42\47\e9\f3";
       txids = [
         "\87\6d\d0\a3\ef\4a\28\16\ff\d1\c1\2a\b6\49\82\5a\95\8b\0f\f3\bb\3d\6f\3e\12\50\f1\3d\db\f0\14\8c",
@@ -122,8 +119,8 @@ module {
       ];
     },
     {
+      // 000000000003b11fc46a8c8b8933e30c837044ae1122ce9f335a256dde275b49
       height = 100025;
-      hash = "000000000003b11fc46a8c8b8933e30c837044ae1122ce9f335a256dde275b49";
       root = "\1a\46\98\ad\3d\5f\49\e5\9b\dd\fd\3b\fc\55\b4\01\fc\51\fb\16\a0\b1\20\c9\b3\4b\b8\7a\19\cb\38\47";
       txids = [
         "\37\d7\e3\09\82\ae\10\0a\92\f4\4d\4e\81\e3\e1\77\0c\69\eb\13\bf\31\b3\27\e1\d2\f4\d2\0c\7a\f8\48",
@@ -160,8 +157,8 @@ module {
       ];
     },
     {
+      // 000000000001a7246d9e15004de43bdc365aceef6bc349da97968829e2da2b66
       height = 100012;
-      hash = "000000000001a7246d9e15004de43bdc365aceef6bc349da97968829e2da2b66";
       root = "\13\ce\1b\c2\70\b8\9e\f4\9e\64\ad\00\01\91\c4\8f\3b\a8\4f\16\d2\cd\70\cc\e7\cd\9f\67\71\8b\b5\79";
       txids = [
         "\d1\8e\3f\04\4a\9d\9f\07\0f\e0\13\61\f6\91\e3\d5\04\f7\d7\34\d0\b4\d0\e2\75\c2\25\b9\ff\fa\88\47",
@@ -199,8 +196,8 @@ module {
       ];
     },
     {
+      // 000000000000b731f2eef9e8c63173adfb07e41bd53eb0ef0a6b720d6cb6dea4
       height = 100014;
-      hash = "000000000000b731f2eef9e8c63173adfb07e41bd53eb0ef0a6b720d6cb6dea4";
       root = "\7f\16\c5\96\2e\8b\d9\63\65\9c\79\3c\e3\70\d9\5f\09\3b\c7\e3\67\11\7b\3c\30\c1\f8\fd\d0\d9\72\87";
       txids = [
         "\0b\36\74\c6\e5\0f\36\f3\6f\7a\9f\48\5e\76\c7\86\8b\f4\d9\f5\98\4e\aa\0b\59\96\65\78\76\aa\7c\14",
@@ -239,8 +236,8 @@ module {
       ];
     },
     {
+      // 0000000000013b8ab2cd513b0261a14096412195a72a0c4827d229dcc7e0f7af
       height = 100002;
-      hash = "0000000000013b8ab2cd513b0261a14096412195a72a0c4827d229dcc7e0f7af";
       root = "\52\75\28\95\58\f5\1c\99\66\69\94\04\ae\22\94\73\0c\3c\9f\9b\da\53\52\3c\e5\0e\9b\95\e5\58\da\2f";
       txids = [
         "\a3\f3\ac\60\5d\5e\47\27\f4\ea\72\e9\34\6a\5d\58\6f\02\31\46\0f\d5\2a\d9\89\5b\c8\24\0d\87\1d\ef",
@@ -284,8 +281,8 @@ module {
       ];
     },
     {
+      // 00000000000291fe264b6605dc7d6952c67e5e42b417fe4ff1285f5b1648e07a
       height = 100080;
-      hash = "00000000000291fe264b6605dc7d6952c67e5e42b417fe4ff1285f5b1648e07a";
       root = "\92\58\e8\98\70\76\dd\9c\1a\74\16\84\84\64\6a\cb\3f\b7\22\97\c6\e9\cd\e4\77\f5\7f\0e\4d\b8\a4\f9";
       txids = [
         "\db\9c\db\ec\4a\3a\b4\87\d7\24\84\67\23\8e\4d\c7\5b\34\fe\26\95\7a\76\14\71\85\bf\44\da\62\e0\62",
@@ -331,8 +328,8 @@ module {
       ];
     },
     {
+      // 0000000000007bd5c5b20698ad12c7c865d0a50c970e186adf4023a4df17b0cb
       height = 100022;
-      hash = "0000000000007bd5c5b20698ad12c7c865d0a50c970e186adf4023a4df17b0cb";
       root = "\e7\c4\76\20\72\c6\12\4e\9d\28\9d\6b\4b\1d\dc\32\e3\9d\fd\47\1a\69\48\a0\bd\22\e6\b8\a9\48\50\e0";
       txids = [
         "\ff\e6\0f\8a\12\df\84\a4\16\dc\e4\ba\c1\cb\15\53\7c\66\e3\d3\a9\4d\32\fa\58\3b\0f\38\b8\9d\32\ef",
@@ -380,8 +377,8 @@ module {
       ];
     },
     {
+      // 000000000003c333625157e4898b096855d5750073ff2b520db8d2d22fbd4098
       height = 100186;
-      hash = "000000000003c333625157e4898b096855d5750073ff2b520db8d2d22fbd4098";
       root = "\1b\f8\d3\ec\74\e8\18\6f\aa\d9\9a\1b\2b\bc\e8\32\1c\2c\ae\c4\4d\64\fe\2b\3f\a9\5d\d4\df\da\eb\df";
       txids = [
         "\4c\ca\e8\00\75\02\42\09\0d\e6\6a\a7\fe\71\50\75\5a\c8\a1\82\5f\f9\3e\cd\7b\4a\81\ab\17\36\55\4b",
@@ -431,8 +428,8 @@ module {
       ];
     },
     {
+      // 000000000000007051e472caca670fb2edadb92fc8b766e562e55d521e05b69a
       height = 250027;
-      hash = "000000000000007051e472caca670fb2edadb92fc8b766e562e55d521e05b69a";
       root = "\6d\d4\5b\d1\7c\a3\4a\7c\4c\25\c9\b1\25\34\3a\8a\7f\85\ff\c2\90\03\3d\85\c1\aa\35\34\e6\5c\fa\05";
       txids = [
         "\4f\8e\a6\cd\24\f2\b4\8f\d8\54\37\36\46\6e\0f\f9\ea\ec\b7\a1\3a\95\e6\de\2f\f2\57\7f\f9\95\f1\2c",
