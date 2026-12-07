@@ -8,14 +8,14 @@ license = "Apache-2.0"
 files = [ "src/**/*.mo" ]
 
 [dependencies]
-core = "2.7.1"
+core = "2.7.2"
 sha2 = "0.4.0"
 
 [dev-dependencies]
 bench-helper = "0.0.4"
 
 [toolchain]
-moc = "2.2.5"
+moc = "2.2.7"
 wasmtime = "51.0.0"
 pocket-ic = "16.1.0"
 wasm-opt = "133"
